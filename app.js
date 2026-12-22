@@ -1,281 +1,441 @@
-import { Robot, KARTY } from './robot.js';
+import { Robot, Z, CECHY, TRENING, TEST, DO_REGULY, WARUNKI, regula } from './robot.js';
 import { LINES } from './lines.js';
+import { sfx, wlacz } from './sfx.js';
 
 const $ = (s) => document.querySelector(s);
-const stage = $('#stage');
-const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const img = (n, c = '') => `<img src="img/${n}.svg" alt="" class="${c}">`;
-const robo = () => `<img src="img/robot.svg" alt="Robo" class="robo">`;
-const card = (k, c = '') => {
-  const x = KARTY[k];
-  return `<div class="card ${x.woda ? 'woda' : ''} ${k === 'kaczka' ? 'nur' : ''} ${c}" data-k="${k}" role="img" aria-label="${x.nazwa}">${img(x.img)}</div>`;
-};
+const stage = $('#stage'), okno = $('#okno'), robo = $('#robo');
+const img = (n) => `<img src="img/${n}.svg" alt="">`;
+
+robo.innerHTML = `<svg viewBox="0 0 200 210" role="img" aria-label="Robo">
+  <g class="cialo"><rect x="58" y="146" width="84" height="54" rx="18" fill="#ff7b3a"/><circle cx="100" cy="172" r="13" fill="#0b2b36"/><path d="M93 172h14M100 165v14" stroke="#ffc92e" stroke-width="4" stroke-linecap="round"/></g>
+  <rect class="reka" x="34" y="150" width="18" height="44" rx="9" fill="#ffc92e"/><rect class="reka" x="148" y="150" width="18" height="44" rx="9" fill="#ffc92e"/>
+  <g class="glowa"><path d="M100 34V14" stroke="#fdfcf7" stroke-width="7"/><circle class="lampka" cx="100" cy="12" r="10" fill="#29d3ff"/>
+  <rect x="12" y="70" width="18" height="36" rx="9" fill="#ff7b3a"/><rect x="170" y="70" width="18" height="36" rx="9" fill="#ff7b3a"/>
+  <rect x="24" y="32" width="152" height="112" rx="34" fill="#fdfcf7"/><rect x="40" y="48" width="120" height="80" rx="24" fill="#0b2b36"/>
+  <g class="on" fill="#29d3ff"><rect x="62" y="66" width="18" height="28" rx="9"/><rect x="120" y="66" width="18" height="28" rx="9"/></g>
+  <g class="oh" fill="none" stroke="#5df2a0" stroke-width="8" stroke-linecap="round"><path d="M58 88q13-22 26 0M116 88q13-22 26 0"/></g>
+  <g class="os" fill="none" stroke="#ff9d7a" stroke-width="8" stroke-linecap="round"><path d="M58 84l24-12M142 84l-24-12"/></g>
+  <rect class="usta" x="84" y="106" width="32" height="8" rx="4" fill="#ffc92e"/></g></svg>`;
+const mina = (m = '') => { robo.className = m; };
+
+/* ---------- przebieg: wyjście z etapu porzuca stary bieg ---------- */
+let run = 0, brama = Promise.resolve(), sprzatanie = () => {};
+const jesli = (r, f) => (x) => { if (r === run) f(x); };
+const sleep = (ms) => { const r = run; return new Promise((ok) => setTimeout(() => brama.then(jesli(r, ok)), ms)); };
 
 /* ---------- głos ---------- */
 const player = new Audio();
 let stopTalk = () => {}, last = null;
-// Odtwarza jedną kwestię. Dotknięcie odpowiedzi przerywa mówienie.
-function say(id) {
+function graj(id, koniec) {
+  let over = false;
+  const end = () => { if (over) return; over = true; player.onended = player.onerror = null; player.pause(); koniec(); };
+  const fallback = () => { if (!over) setTimeout(end, 1000 + LINES[id][1].length * 55); };
+  player.onended = end;
+  player.onerror = fallback;
+  player.src = `audio/${id}.mp3`;
+  player.play().catch((e) => { if (e.name !== 'AbortError') fallback(); });
+  stopTalk = end;
+}
+async function say(id) {
+  const r = run;
+  stopTalk();
+  await brama;
+  if (r !== run) return new Promise(() => {});
   stopTalk();
   last = id;
-  $('#caption').textContent = LINES[id][1];
-  const who = LINES[id][0] === 'r' && stage.querySelector('.robo');
-  if (who) who.classList.add('talk');
-  return new Promise((done) => {
-    let over = false;
-    const end = () => {
-      if (over) return;
-      over = true;
-      player.onended = player.onerror = null;
-      player.pause();
-      if (who) who.classList.remove('talk');
-      done();
-    };
-    stopTalk = end;
-    // Bez dźwięku pokazujemy napis tak długo, jak trwałoby czytanie.
-    const fallback = () => { if (!over) { $('#caption').hidden = false; setTimeout(end, 1200 + LINES[id][1].length * 60); } };
-    player.onended = end;
-    player.onerror = fallback;
-    player.src = `audio/${id}.mp3`;
-    player.play().catch((e) => { if (e.name !== 'AbortError') fallback(); });
-  });
+  const [kto, tekst] = LINES[id], b = $('#bubble');
+  b.className = kto;
+  b.querySelector('span').textContent = tekst;
+  if (kto === 'r') robo.classList.add('mowi');
+  return new Promise((ok) => graj(id, () => { robo.classList.remove('mowi'); if (r === run) ok(); }));
 }
 async function sayAll(...ids) { for (const id of ids) await say(id); }
+// Mówi po kolei, dopóki dziecko nie wybierze.
+async function sayDo(wybor, ...ids) {
+  let juz = false;
+  wybor.then(() => { juz = true; });
+  for (const id of ids) { if (juz) return; await say(id); }
+}
 
-/* ---------- wybór ---------- */
-let hints = 0;
-// Czeka na dotknięcie jednego z przycisków [data-v]. Po 25 s ciszy powtarza ostatnią kwestię, najwyżej raz.
 function choose() {
-  return new Promise((done) => {
-    const idle = setTimeout(() => { hints++; say(last); }, 25000);
+  const r = run;
+  return new Promise((ok) => {
     stage.onclick = (e) => {
       const b = e.target.closest('[data-v]');
-      if (!b) return;
-      clearTimeout(idle);
+      if (!b || b.disabled || r !== run) return;
       stage.onclick = null;
+      sfx.klik();
+      ok(b.dataset.v); // najpierw wybór, potem cisza: patrz sayDo
       stopTalk();
-      done(b.dataset.v);
     };
   });
 }
-const ask = (id) => { say(id); return choose(); };
-const thumbs = (extra = '') => `<div class="row">
-  <button class="round" data-v="tak" aria-label="Dobrze">${img('thumbs-up')}</button>
-  <button class="round" data-v="nie" aria-label="Źle">${img('thumbs-down')}</button>${extra}</div>`;
+const ask = (id) => { const c = choose(); say(id); return c; };
+/* ---------- efekty ---------- */
+function iskry(el = robo, n = 22) {
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const b = el.getBoundingClientRect();
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement('i');
+    s.className = 'iskra';
+    s.style.cssText = `left:${b.left + b.width / 2}px;top:${b.top + b.height / 2}px;background:${['#ffc92e', '#ff7b3a', '#5df2a0', '#29d3ff'][i % 4]}`;
+    document.body.append(s);
+    const a = (i / n) * Math.PI * 2, d = 70 + Math.random() * 110;
+    s.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 60}px) rotate(400deg)`, opacity: 0 }], { duration: 900, easing: 'ease-out' }).onfinish = () => s.remove();
+  }
+}
+const pasek = (x) => { $('#pasek i').style.width = `${Math.round(x * 100)}%`; };
 
 /* ---------- dane zostają tylko na tym urządzeniu ---------- */
-export const KEY = 'naucz-robota';
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
-function save(rec) {
-  try { localStorage.setItem(KEY, JSON.stringify([...load(), { kiedy: new Date().toISOString(), ...rec }])); } catch { /* prywatne okno */ }
+const KEY = 'naucz-robota-2', ETAP = 'naucz-robota-etap';
+const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* prywatne okno */ } };
+const save = (rec) => put(KEY, [...get(KEY, []), { kiedy: new Date().toISOString(), ...rec }]);
+
+/* ---------- wspólne klocki ---------- */
+const IKONY = { skrzydla: 'dove', piora: 'feather', ciezar: 'balance-scale', plywa: 'water-wave' };
+const MAX = { skrzydla: 1, piora: 1, ciezar: 3, plywa: 1 };
+const zw = (k, { tag = 'div', cls = '', v = '', em = '' } = {}) => `<${tag} class="z ${cls}" data-k="${k}" ${v ? `data-v="${v}"` : ''}>${img(Z[k].img)}<span>${Z[k].nazwa}</span>${em ? `<em>${em}</em>` : ''}</${tag}>`;
+const liczby = (k, cechy = CECHY) => `<div class="liczby">${cechy.map((c, i) => `${img(IKONY[c])}<u><i style="width:${(Z[k][c] / MAX[c]) * 100}%;animation-delay:${i * 0.25}s"></i></u><b>${Z[k][c]}</b>`).join('')}</div>`;
+const mowi = (l) => (l === null ? 'nie wiem' : l ? 'lata' : 'nie lata');
+const proby = (p, max) => (p.length ? `<div class="proby" aria-label="Twoje próby">${p.slice(-6).map((n) => `<span class="${n === max ? 'max' : ''}">${n}<i style="height:${6 + (n / max) * 34}px"></i></span>`).join('')}</div>` : '');
+
+// Zwierzęta idą po kolei przez skaner. Kto źle dostał "lata", ten spada.
+async function skanuj(lista, ocen) {
+  let ok = 0;
+  mina('mysli');
+  for (const k of lista) {
+    const el = stage.querySelector(`.siatka [data-k="${k}"]`);
+    el.classList.remove('czeka');
+    el.classList.add('skan');
+    sfx.skan();
+    await sleep(430);
+    const l = ocen(k), dobrze = l === Z[k].lata;
+    ok += dobrze;
+    el.classList.remove('skan');
+    el.classList.add(dobrze ? 'dobrze' : 'zle');
+    if (l) el.classList.add(Z[k].lata ? 'leci' : 'spada');
+    el.insertAdjacentHTML('beforeend', `<em>${mowi(l)}</em>`);
+    dobrze ? sfx.dobrze() : l === null ? sfx.niewiem() : sfx.zle();
+    await sleep(520);
+  }
+  mina();
+  return ok;
 }
+async function brawo(linia) { mina('happy'); sfx.wygrana(); iskry(); await say(linia); mina(); }
 
-function dots(n, all) { $('#dots').innerHTML = Array.from({ length: all }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join(''); }
-
-/* ---------- lekcja ---------- */
-const PUDELKA = {
-  ptak: { nazwa: 'Ptak', ikona: img('blackbird') },
-  ryba: { nazwa: 'Ryba', ikona: img('fish') },
-  inne: { nazwa: 'Ani ptak, ani ryba', ikona: `<span class="none">${img('blackbird')}${img('fish')}</span>` },
-};
-const boxes = (robot, names) => `<div class="row">${names.map((p) => `<button class="box" data-v="${p}" aria-label="${PUDELKA[p].nazwa}">
-  ${PUDELKA[p].ikona}<span class="in">${robot.pamiec.filter((m) => m.pudelko === p).map((m) => card(m.karta)).join('')}</span></button>`).join('')}</div>`;
-const bubble = (odp) => `<div class="bubble">${odp === 'niewiem' ? img('red-question-mark') : `${PUDELKA[odp].ikona}<b>!</b>`}</div>`;
-
-async function teachCard(robot, k, names, line) {
-  stage.innerHTML = card(k, 'pop') + boxes(robot, names);
-  if (line) say(line);
-  let first = null;
+/* ---------- etap 1: reguła ---------- */
+async function etap1(w) {
+  stage.innerHTML = '';
+  await say('k1_1');
+  const wyb = new Set(), hist = [];
+  const rysuj = () => {
+    const z = [...wyb].map((c) => `<b>${WARUNKI[c].nazwa}</b>`).join(' i ') || '…';
+    stage.innerHTML = `<div class="zdanie">Jeżeli zwierzę ${z}, to lata.</div>
+      <div class="row">${Object.entries(WARUNKI).map(([c, x]) => `<button class="btn ${wyb.has(c) ? 'sel' : ''}" data-v="${c}" aria-pressed="${wyb.has(c)}">${img({ skrzydla: 'dove', piora: 'feather', lekkie: 'balance-scale', nieplywa: 'water-wave' }[c])}${x.nazwa}</button>`).join('')}</div>
+      <div class="siatka">${DO_REGULY.map((k) => zw(k, { cls: 'czeka' })).join('')}</div>
+      <div class="row">${proby(hist, 8)}<button class="btn go" data-v="start" ${wyb.size ? '' : 'disabled'}>Start</button>${hist.length > 3 ? '<button class="btn" data-v="dalej">Dalej</button>' : ''}</div>`;
+  };
+  rysuj();
+  say('k1_2');
   for (;;) {
     const v = await choose();
-    first ??= v;
-    if (v === KARTY[k].prawda) { robot.naucz(k, v); await say(`box_${v}`); return first; }
-    hints++;
-    say('retry');
+    if (v === 'dalej') break;
+    if (v !== 'start') {
+      if (wyb.has(v)) wyb.delete(v);
+      else { if (wyb.size === 2) wyb.delete([...wyb][0]); wyb.add(v); }
+      rysuj();
+      continue;
+    }
+    rysuj();
+    stage.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    await say('k1_run');
+    const n = await skanuj(DO_REGULY, (k) => regula([...wyb], k));
+    hist.push(n);
+    pasek(n / 8 * 0.7);
+    if (n === 8) { await brawo('k1_good'); break; }
+    stage.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+    stage.querySelector('.proby')?.remove();
+    stage.querySelector('.row:last-child').insertAdjacentHTML('afterbegin', proby(hist, 8));
+    if (hist.length === 4) stage.querySelector('.row:last-child').insertAdjacentHTML('beforeend', '<button class="btn" data-v="dalej">Dalej</button>');
+    say(hist.length > 1 ? 'k1_hint' : 'k1_bad');
   }
+  w.proby_reguly = hist;
+  pasek(0.8);
+  stage.innerHTML = `<div class="row">${zw('kot', { cls: 'duze' })}${zw('pies', { cls: 'duze' })}</div>`;
+  await sayAll('k1_cd', 'k1_cd2');
 }
 
-// Robo odpowiada i pokazuje, do której karty porównał nową.
-async function answer(robot, k) {
-  stage.innerHTML = robo() + card(k);
-  await say('think_r');
-  const { odp, wzor } = robot.zgadnij(k);
-  const both = odp !== 'niewiem' && wzor;
-  stage.innerHTML = `<div class="row">${robo()}${bubble(odp)}</div>
-    <div class="row">${card(k, 'm')}${both ? card(wzor, 'm hit') : ''}</div>`;
-  await say(`r_${odp}`);
-  return odp;
+/* ---------- etap 2: liczby ---------- */
+async function etap2(w) {
+  stage.innerHTML = zw('sowa', { cls: 'duze' });
+  await say('k2_1');
+  stage.innerHTML = `<div class="row">${zw('sowa', { cls: 'duze' })}${liczby('sowa')}</div>`;
+  await sayAll('k2_2', 'k2_3');
+  const pyt = [['pingwin', ['nietoperz', 'pingwin', 'kot']], ['nietoperz', ['papuga', 'mysz', 'nietoperz']], ['kaczka', ['sowa', 'ryba', 'pingwin', 'kaczka']]];
+  let bledy = 0;
+  for (const [i, [cel, opcje]] of pyt.entries()) {
+    pasek(0.2 + i * 0.2);
+    stage.innerHTML = `${liczby(cel)}<div class="row">${opcje.map((k) => zw(k, { tag: 'button', v: k })).join('')}</div>`;
+    let v = await ask('k2_q');
+    while (v !== cel) {
+      bledy++;
+      const b = stage.querySelector(`[data-v="${v}"]`);
+      b.classList.add('zle');
+      sfx.zle();
+      stage.querySelector('.para')?.remove();
+      stage.insertAdjacentHTML('beforeend', `<div class="para"><div>${zw(v)}${liczby(v)}</div></div>`);
+      v = await ask('k2_no');
+    }
+    stage.querySelector(`[data-v="${cel}"]`).classList.add('dobrze', 'leci');
+    await brawo('k2_ok');
+  }
+  w.bledy_liczby = bledy;
+  pasek(0.85);
+  stage.innerHTML = `<div class="para"><div>${zw('mysz')}${liczby('mysz')}</div><div>${zw('mrowka')}${liczby('mrowka')}</div></div>`;
+  await say('k2_same');
 }
 
-// Dziecko ocenia odpowiedź. Zwraca pierwszą ocenę, a po pomyłce daje wskazówkę.
-async function judge(k, odp) {
-  const good = odp === KARTY[k].prawda ? 'tak' : 'nie';
-  stage.insertAdjacentHTML('beforeend', thumbs());
-  let v = await ask('check');
-  const first = v;
-  while (v !== good) { hints++; v = await ask(`hint_${k}`); }
-  return first === good;
-}
+/* ---------- etap 3: trening i test ---------- */
+async function etap3(w) {
+  let dane = [], cel = null;
+  const hist = [], stawki = [];
+  let para = ['mysz', 'mrowka'];
+  const rysuj = () => {
+    const ma = new Set(dane.map((d) => d.k));
+    stage.innerHTML = `<div class="sloty">${Array.from({ length: 5 }, (_, i) => (dane[i] ? zw(dane[i].k, { tag: 'button', v: `usun-${dane[i].k}`, em: mowi(dane[i].lata) }) : '<div class="z pusty"></div>')).join('')}</div>
+      <div class="siatka k6">${TRENING.map((k) => zw(k, { tag: `button ${ma.has(k) || dane.length === 5 ? 'disabled' : ''}`, v: k, cls: cel === k ? 'sel' : '' }).replace(/<\/button [^>]*>/, '</button>')).join('')}</div>
+      <div class="row">${cel ? `<button class="btn" data-v="tak">${img('dove')}lata</button><button class="btn" data-v="nie">${img('paw-prints')}nie lata</button>` : `${proby(hist, 8)}<button class="btn go" data-v="trenuj" ${dane.length === 5 ? '' : 'disabled'}>Trenuj</button>`}</div>`;
+  };
+  stage.innerHTML = '';
+  rysuj();
+  let pierwszy = true;
+  for (;;) {
+    const c = choose();
+    if (pierwszy) { pierwszy = false; sayDo(c, 'k3_1', 'k3_2'); }
+    const v = await c;
+    if (v.startsWith('usun-')) { dane = dane.filter((d) => d.k !== v.slice(5)); cel = null; rysuj(); continue; }
+    if (v === 'tak' || v === 'nie') {
+      dane.push({ k: cel, lata: v === 'tak' });
+      cel = null;
+      sfx.mniam();
+      rysuj();
+      pasek(dane.length / 5 * 0.4);
+      if (dane.length === 5) say('k3_full');
+      continue;
+    }
+    if (v !== 'trenuj') { cel = v; rysuj(); continue; }
 
-const guess = async (robot, k, line) => {
-  stage.innerHTML = card(k, 'pop') + boxes({ pamiec: [] }, ['ptak', 'ryba']);
-  return ask(line);
-};
-
-async function lesson() {
-  const robot = new Robot();
-  const w = { typ: 'lekcja 1' };
-  const t0 = Date.now();
-  const ALL = 8;
-  hints = 0;
-
-  dots(1, ALL);
-  stage.innerHTML = robo();
-  await sayAll('hello_n', 'hello_r', 'boss');
-
-  dots(2, ALL);
-  const start = ['kos', 'ryba', 'sowa', 'tropik', 'papuga', 'rozdymka'];
-  for (const [i, k] of start.entries()) await teachCard(robot, k, ['ptak', 'ryba'], i ? null : 'teach_how');
-  stage.innerHTML = robo() + boxes(robot, ['ptak', 'ryba']);
-  await sayAll('saved_r', 'taught');
-
-  dots(3, ALL);
-  w.stawka = await guess(robot, 'pingwin', 'predict_pingwin');
-  w.zlapany_pingwin = await judge('pingwin', await answer(robot, 'pingwin'));
-  await say('wrong_pingwin');
-
-  dots(4, ALL);
-  stage.innerHTML = `<div class="row">${card('pingwin', 'm')}${card('ryba', 'm hit')}</div><div class="row">
-    <button class="pick" data-v="a" aria-label="${LINES.why_a[1]}">${img('angry-face')}</button>
-    <button class="pick" data-v="b" aria-label="${LINES.why_b[1]}"><span class="row">${card('ryba', 's')}${card('tropik', 's')}</span></button>
-    <button class="pick" data-v="c" aria-label="${LINES.why_c[1]}">${img('low-battery')}</button></div>`;
-  let why = choose(), picked = false;
-  why.then(() => { picked = true; });
-  for (const id of ['why_q', 'why_a', 'why_b', 'why_c']) {
-    if (picked) break;
-    const b = stage.querySelector(`[data-v="${id.slice(4)}"]`);
-    b?.classList.add('lit');
-    await say(id);
-    b?.classList.remove('lit');
+    const r = new Robot();
+    stage.innerHTML = `<div class="sloty">${dane.map((d) => zw(d.k, { em: mowi(d.lata) })).join('')}</div>`;
+    say('k3_train');
+    const cel2 = robo.getBoundingClientRect();
+    for (const [i, el] of [...stage.querySelectorAll('.z')].entries()) {
+      const b = el.getBoundingClientRect();
+      el.animate([{ transform: 'none' }, { transform: `translate(${cel2.left + cel2.width / 2 - b.left - b.width / 2}px,${cel2.top + cel2.height / 2 - b.top - b.height / 2}px) scale(.1) rotate(200deg)`, opacity: 0.3 }], { duration: 480, easing: 'ease-in', fill: 'forwards' });
+      sfx.mniam();
+      r.naucz(dane[i].k, dane[i].lata);
+      await sleep(430);
+    }
+    stage.innerHTML = `<div class="siatka">${TEST.map((k) => zw(k, { cls: 'czeka' })).join('')}</div>`;
+    await say('k3_test');
+    stage.insertAdjacentHTML('beforeend', `<div class="stawka">${Array.from({ length: 9 }, (_, i) => `<button class="btn" data-v="${i}">${i}</button>`).join('')}</div>`);
+    const stawka = +await ask('k3_bet');
+    stawki.push(stawka);
+    stage.querySelector('.stawka').outerHTML = `<div class="zdanie">Twoja stawka: <b>${stawka}</b></div>`;
+    const n = await skanuj(TEST, (k) => r.zgadnij(k).lata);
+    hist.push(n);
+    pasek(0.4 + n / 8 * 0.5);
+    const ok = n >= 7;
+    const zle = TEST.filter((k) => r.zgadnij(k).lata !== Z[k].lata);
+    if (zle.length) para = [zle[0], r.zgadnij(zle[0]).wzor];
+    stage.querySelector('.zdanie').innerHTML = `Twoja stawka: <b>${stawka}</b>. Robo: <b>${n}</b> z 8.`;
+    if (stawka === n) { iskry(stage.querySelector('.zdanie')); await say('k3_bet_ok'); }
+    stage.insertAdjacentHTML('beforeend', `<div class="row">${zle.slice(0, 3).map((k) => `<div class="wzor">${zw(k)}<b>≈</b>${zw(r.zgadnij(k).wzor)}</div>`).join('')}</div>
+      <div class="row">${proby(hist, 8)}${n < 8 ? '<button class="btn" data-v="popraw">Popraw przykłady</button>' : ''}${ok || hist.length > 4 ? '<button class="btn go" data-v="dalej">Dalej</button>' : ''}</div>`);
+    const wybor = choose();
+    if (ok) { mina('happy'); sfx.wygrana(); iskry(); sayDo(wybor, 'k3_happy', 'k3_ok'); } else {
+      mina('sad');
+      const zlaEtykieta = dane.some((d) => d.lata !== Z[d.k].lata);
+      sayDo(wybor, 'k3_sad', zlaEtykieta ? 'k3_label' : hist.length > 2 ? 'k3_hint' : 'k3_low');
+    }
+    const co = await wybor;
+    mina();
+    if (co === 'dalej') break;
+    rysuj();
   }
-  let v = await why;
-  w.powod = { a: 'zły humor', b: 'przykłady', c: 'bateria' }[v];
-  while (v !== 'b') { hints++; v = await ask('why_no'); }
-  await say('why_ok');
-  await teachCard(robot, 'pingwin', ['ptak', 'ryba'], 'fix_pingwin');
-  stage.innerHTML = robo() + boxes(robot, ['ptak', 'ryba']);
-  await say('fix_r');
-
-  dots(5, ALL);
-  w.stawka_kaczka = await guess(robot, 'kaczka', 'predict_kaczka');
-  w.ocena_kaczki = await judge('kaczka', await answer(robot, 'kaczka'));
-  await say('kaczka_ok');
-
-  dots(6, ALL);
-  await guess(robot, 'delfin', 'predict_delfin');
-  w.zlapany_delfin = await judge('delfin', await answer(robot, 'delfin'));
-  await say('wrong_delfin');
-  await teachCard(robot, 'delfin', ['ptak', 'ryba', 'inne'], 'fix_delfin');
-  stage.innerHTML = card('rekin', 'pop');
-  await say('rekin');
-  await answer(robot, 'rekin');
-  await teachCard(robot, 'rekin', ['ptak', 'ryba', 'inne'], 'rekin_n');
-
-  dots(7, ALL);
-  const who = `<div class="row"><button class="pick" data-v="robo" aria-label="Robo">${img('robot')}</button>
-    <button class="pick" data-v="ja" aria-label="Ja">${img('child')}</button></div>`;
-  const tasks = { d1: ['framed-picture', 'framed-picture', 'framed-picture'], d2: ['framed-picture', 'magnifying-glass-tilted-left'], d3: ['light-bulb'] };
-  stage.innerHTML = robo();
-  await say('decide');
-  w.podzial = {};
-  for (const [id, icons] of Object.entries(tasks)) {
-    stage.innerHTML = `<div class="task">${icons.map((i) => img(i)).join('')}</div>${who}`;
-    w.podzial[id] = await ask(id);
-    stage.querySelector(`[data-v="${w.podzial[id]}"]`).classList.add('lit');
-    await say(`${id}_${w.podzial[id]}`);
-  }
-
-  dots(8, ALL);
-  await tell();
-  save({ ...w, podpowiedzi: hints, minuty: Math.round((Date.now() - t0) / 6000) / 10 });
-  stage.innerHTML = `<div class="row">${img('house', 'robo')}${robo()}</div>`;
-  await sayAll('home', 'bye_r');
-  home();
+  w.proby_treningu = hist;
+  w.stawki = stawki;
+  pasek(0.95);
+  await tell(para);
 }
 
 // Nagranie istnieje tylko w pamięci karty: odtwarzamy i kasujemy.
-async function tell() {
-  const next = `<button class="round go" data-v="dalej" aria-label="Dalej">➜</button>`;
-  stage.innerHTML = `${robo()}<div class="row"><button class="round" data-v="mic" aria-label="Mikrofon">${img('microphone')}</button>${next}</div>`;
+async function tell(para) {
+  const dalej = '<button class="btn go" data-v="dalej">Dalej</button>';
+  stage.innerHTML = `<div class="wzor">${zw(para[0])}<b>≈</b>${zw(para[1])}</div><div class="row"><button class="btn" data-v="mic">${img('microphone')}Mów</button>${dalej}</div>`;
   if (await ask('tell') === 'dalej') return;
-  let stream;
+  let stream, url;
+  const r = run;
+  const stop = () => { stream?.getTracks().forEach((t) => t.stop()); if (url) URL.revokeObjectURL(url); };
+  sprzatanie = stop;
   try {
     stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    if (r !== run) { stop(); return; }
     const rec = new MediaRecorder(stream), parts = [];
     rec.ondataavailable = (e) => parts.push(e.data);
-    const stopped = new Promise((r) => { rec.onstop = r; });
+    const stopped = new Promise((ok) => { rec.onstop = ok; });
     rec.start();
-    stage.innerHTML = `${robo()}<button class="round rec" data-v="stop" aria-label="Koniec nagrania">${img('microphone')}</button>`;
-    const limit = setTimeout(() => stage.querySelector('[data-v]')?.click(), 60000);
-    await new Promise((r) => { stage.onclick = (e) => { if (e.target.closest('[data-v]')) { stage.onclick = null; r(); } }; });
+    stage.innerHTML = `<button class="btn nagrywa" data-v="stop">${img('microphone')}Koniec</button>`;
+    const limit = setTimeout(() => { if (r === run) stage.querySelector('[data-v=stop]')?.click(); }, 60000);
+    await choose();
     clearTimeout(limit);
     rec.stop();
     await stopped;
     stream.getTracks().forEach((t) => t.stop());
+    stage.innerHTML = '';
     await say('tell_play');
-    const url = URL.createObjectURL(new Blob(parts, { type: rec.mimeType }));
+    url = URL.createObjectURL(new Blob(parts, { type: rec.mimeType }));
     const own = new Audio(url);
-    await new Promise((r) => { own.onended = own.onerror = r; own.play().catch(r); });
-    URL.revokeObjectURL(url);
-    await say('tell_del');
+    sprzatanie = () => { own.pause(); stop(); };
+    robo.classList.add('mysli');
+    await new Promise((ok) => { own.onended = own.onerror = ok; own.play().catch(ok); });
+    mina();
+    stop();
+    if (r === run) await say('tell_del');
   } catch {
-    stream?.getTracks().forEach((t) => t.stop());
-    stage.innerHTML = `${robo()}${next}`;
+    stop();
+    if (r !== run) return;
+    stage.innerHTML = dalej;
     await ask('tell_nomic');
   }
 }
 
+/* ---------- mapa ---------- */
+const ETAPY = [
+  ['Reguła', 'Napisz program', etap1, 'k1_word', 'scroll'], ['Dane', 'Zobacz jak Robo', etap2, 'k2_word', 'input-numbers'],
+  ['Trening', 'Naucz i sprawdź', etap3, 'k3_word', 'graduation-cap']];
+
+function nowy(f) {
+  run++;
+  stage.onclick = null;
+  stopTalk();
+  sprzatanie();
+  sprzatanie = () => {};
+  mina();
+  stage.innerHTML = '';
+  $('#bubble span').textContent = '';
+  f();
+}
+let teraz = null;
+function graj_etap(i) {
+  teraz = i;
+  nowy(async () => {
+    pasek(0);
+    $('#od-nowa').hidden = false;
+    const [nazwa, , f, slowo, ik] = ETAPY[i];
+    const w = { typ: `etap ${i + 1}: ${nazwa}` }, t0 = Date.now(), r = run;
+    await f(w);
+    if (r !== run) return;
+    save({ ...w, minuty: Math.round((Date.now() - t0) / 6000) / 10 });
+    put(ETAP, Math.max(get(ETAP, 0), i + 1));
+    pasek(1);
+    stage.innerHTML = `<div class="slowo">${img(ik)}${LINES[slowo][1]}</div>`;
+    sfx.wygrana();
+    iskry(stage.firstChild, 30);
+    await say(slowo);
+    if (i === ETAPY.length - 1) { stage.innerHTML = `<div class="slowo">${img('house')}${LINES.home[1]}</div>`; await say('home'); mina('happy'); await say('bye_r'); mina(); }
+    mapa();
+  });
+}
+function mapa(cicho) {
+  teraz = null;
+  nowy(async () => {
+    pasek(0);
+    $('#od-nowa').hidden = true;
+    const e = get(ETAP, 0), wszystko = location.hash === '#wszystko';
+    stage.innerHTML = `<div class="mapa">${ETAPY.map(([n, o, , , ik], i) => `<button class="etap ${i < e ? 'gotowy' : ''} ${i === e ? 'teraz' : ''}" data-v="${i}" ${i > e && !wszystko ? 'disabled' : ''}><b>${i + 1}</b><span>${n}<small>${o}</small></span>${img(i > e && !wszystko ? 'locked' : i < e ? 'check-mark-button' : ik)}</button>`).join('')}</div>
+      <div class="row">${e ? '<button class="maly" data-v="reset">Zacznij wszystko od nowa</button>' : ''}<a class="maly" href="rodzic.html">Dla dorosłych</a></div>`;
+    const c = choose();
+    if (!cicho) sayDo(c, ...(e < ETAPY.length ? ['map_r', 'map'] : ['map']));
+    let v = await c;
+    if (v === 'reset') { v = await ask('reset_q'); if (v === 'reset') { put(ETAP, 0); witaj(); return; } }
+    graj_etap(+v);
+  });
+}
+const witaj = () => nowy(async () => {
+  $('#od-nowa').hidden = true;
+  mina('happy');
+  await say('intro_1');
+  mina();
+  await say('intro_2');
+  stage.innerHTML = `<div class="row">${['robot', 'game-die', 'automobile'].map((i) => `<div class="z">${img(i)}</div>`).join('')}</div>`;
+  await say('intro_3');
+  stage.innerHTML = '';
+  await say('intro_4');
+  mapa();
+});
+
 /* ---------- pomiar przed lekcją (a) i dwa tygodnie po lekcjach (b) ---------- */
-const many = (n, k) => img(k).repeat(n);
+const kropki = (n, m) => `<span class="kropki" style="--n:${n}">${'<i></i>'.repeat(n * m)}</span>`;
 const POMIAR = {
-  a: [[many(7, 'red-apple'), 'nie'], [many(6, 'fish'), 'tak'], [img('wrapped-gift', 'big'), 'nw'],
-    [img('red-apple') + img('banana') + img('red-apple') + img('banana') + '<span class="gap"></span>', 'tak'],
-    [img('mouse', 'big') + img('elephant', 'small'), 'nie'], [img('cloud-with-rain', 'big'), 'nw']],
-  b: [[many(9, 'strawberry'), 'nie'], [img('star') + img('crescent-moon') + img('star') + img('crescent-moon') + '<span class="gap"></span>', 'tak'],
-    [img('wrapped-gift', 'big'), 'nw'], [many(3, 'cat') + many(4, 'dog'), 'tak'],
-    [img('automobile', 'big') + img('house', 'small'), 'nie'], [img('convenience-store', 'big') + img('soft-ice-cream'), 'nw']],
+  a: [[`6 × 4 = 28${kropki(6, 4)}`, 'nie'], ['2, 5, 8, 11', 'tak'], ['Ola &gt; Kuba<br>Ola &gt; Lena<br>Kuba &gt; Lena?', 'nw'], [img('penguin').replace('<img', '<img width="130"'), 'nie'], ['środa → piątek', 'tak'], [img('coin').replace('<img', '<img width="130"'), 'nw']],
+  b: [[`7 × 3 = 24${kropki(7, 3)}`, 'nie'], ['20, 16, 12, 8', 'tak'], ['pies &gt; kot<br>pies &gt; królik<br>kot &gt; królik?', 'nw'], [img('duck').replace('<img', '<img width="130"'), 'nie'], ['wtorek → piątek', 'tak'], [img('game-die').replace('<img', '<img width="130"'), 'nw']],
 };
-async function pomiar(set) {
-  const q = `<button class="round" data-v="nw" aria-label="Nie da się sprawdzić">${img('red-question-mark')}</button>`;
-  stage.innerHTML = robo() + thumbs(q);
+const pomiar = (set) => nowy(async () => {
+  $('#od-nowa').hidden = true;
+  const guziki = `<div class="row"><button class="btn" data-v="tak">${img('check-mark-button')}Prawda</button><button class="btn" data-v="nie">${img('cross-mark')}Fałsz</button><button class="btn" data-v="nw">${img('red-question-mark')}Nie da się wiedzieć</button></div>`;
+  stage.innerHTML = guziki;
   await say('pm_intro');
   const odp = [];
-  for (const [i, [scene, good]] of POMIAR[set].entries()) {
-    dots(i + 1, 6);
-    stage.innerHTML = `<div class="row">${robo()}<div class="scene">${scene}</div></div>${thumbs(q)}`;
-    odp.push({ odp: await ask(`pm_${set}${i + 1}`), dobrze: good });
+  for (const [i, [scena, dobrze]] of POMIAR[set].entries()) {
+    pasek((i + 1) / 6);
+    stage.innerHTML = `<div class="wielkie">${scena}</div>${guziki}`;
+    odp.push({ odp: await ask(`pm_${set}${i + 1}`), dobrze });
   }
   save({ typ: `pomiar ${set.toUpperCase()}`, wynik: odp.filter((o) => o.odp === o.dobrze).length, odpowiedzi: odp });
-  stage.innerHTML = robo();
-  await say(`pm_end_${set}`);
-  home();
-}
+  stage.innerHTML = '<button class="btn go" data-v="ok">Gotowe</button>';
+  await ask(`pm_end_${set}`);
+  location.hash = '';
+});
 
 /* ---------- start ---------- */
-function home() {
-  dots(0, 0);
+function start() {
   const m = location.hash.match(/^#pomiar-([ab])$/);
-  stage.innerHTML = `${robo()}<button class="round go" data-v="start" aria-label="Start">➜</button>
-    <a class="adult" href="rodzic.html">Dla dorosłych</a>`;
-  choose0().then(() => (m ? pomiar(m[1]) : lesson()));
+  stage.innerHTML = `<h1 class="zdanie">Naucz robota</h1><button class="btn go" data-v="start">Start</button><a class="maly" href="rodzic.html">Dla dorosłych</a>`;
+  $('#bubble').hidden = true;
+  document.body.className = 'powitanie';
+  choose().then(() => {
+    wlacz();
+    document.body.className = '';
+    $('header').hidden = $('#bubble').hidden = false;
+    if (m) pomiar(m[1]);
+    else if (get(ETAP, 0) || location.hash === '#wszystko') mapa();
+    else witaj();
+  });
 }
-const choose0 = () => new Promise((r) => { stage.onclick = (e) => { if (e.target.closest('[data-v]')) { stage.onclick = null; r(); } }; });
+$('#bubble').onclick = () => { if (last) { const r = run, id = last; stopTalk(); if (r === run) setTimeout(() => { if (r === run && player.paused) say(id); }, 60); } };
+$('#mapa').onclick = () => { sfx.klik(); mapa(true); };
+$('#od-nowa').onclick = () => { sfx.klik(); if (teraz !== null) graj_etap(teraz); };
 
-$('#again').onclick = () => { if (last && !stage.querySelector('[data-v=start],[data-v=stop]')) say(last); };
-$('#cc').onclick = (e) => {
-  const on = $('#caption').hidden;
-  $('#caption').hidden = !on;
-  e.currentTarget.setAttribute('aria-pressed', on);
+// Pomoc zatrzymuje etap: następna kwestia czeka na zamknięcie okna.
+const POMOC = [['h_ai', 'Co to jest AI?', 'graduation-cap'], ['h_robo', 'Jak działa Robo?', 'gear'], ['h_po', 'Po co uczymy robota?', 'compass']];
+$('#pomoc').onclick = () => {
+  sfx.klik();
+  let otworz;
+  brama = new Promise((ok) => { otworz = ok; });
+  stopTalk();
+  okno.hidden = false;
+  okno.innerHTML = `${POMOC.map(([id, t, ik]) => `<button class="opt" data-h="${id}">${img(ik)}${t}</button>`).join('')}<p></p><button class="btn go" data-h="x">Wracam</button>`;
+  okno.onclick = (e) => {
+    const h = e.target.closest('[data-h]')?.dataset.h;
+    if (!h) return;
+    sfx.klik();
+    stopTalk();
+    if (h === 'x') { okno.hidden = true; otworz(); return; }
+    okno.querySelector('p').textContent = LINES[h][1];
+    graj(h, () => {});
+  };
 };
 addEventListener('hashchange', () => location.reload());
-home();
+start();

@@ -1,23 +1,26 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { Robot, KARTY } from '../robot.js';
-const start = () => { const r = new Robot(); for (const k of ['kos', 'ryba', 'sowa', 'tropik', 'papuga', 'rozdymka']) r.naucz(k, KARTY[k].prawda); return r; };
-test('przed poprawką myli pingwina i nurkującą kaczkę z rybą', () => {
-  const r = start();
-  assert.equal(r.zgadnij('pingwin').odp, 'ryba');
-  assert.equal(r.zgadnij('kaczka').odp, 'ryba');
+import { existsSync } from 'node:fs';
+import { Robot, Z, TEST, DO_REGULY, WARUNKI, regula } from '../robot.js';
+import { LINES } from '../lines.js';
+const trenuj = (ks) => { const r = new Robot(); ks.forEach((k) => r.naucz(k, Z[k].lata)); return r; };
+const wynik = (r) => TEST.filter((k) => r.zgadnij(k).lata === Z[k].lata).length;
+const ileReguly = (ws) => DO_REGULY.filter((k) => regula(ws, k) === Z[k].lata).length;
+
+test('żaden pojedynczy warunek nie wystarcza, skrzydła i lekkość dają 8 na 8', () => {
+  for (const w of Object.keys(WARUNKI)) assert.ok(ileReguly([w]) < 8, w);
+  assert.equal(ileReguly(['skrzydla', 'lekkie']), 8);
 });
-test('jeden pingwin wystarcza, żeby poznać kaczkę', () => {
-  const r = start(); r.naucz('pingwin', 'ptak');
-  assert.deepEqual(r.zgadnij('kaczka'), { odp: 'ptak', wzor: 'pingwin' });
+test('różne przykłady uczą lepiej niż same ptaki', () => {
+  assert.equal(wynik(trenuj(['pszczola', 'pingwin', 'mrowka', 'kaczka', 'nietoperz'])), 8);
+  assert.ok(wynik(trenuj(['sowa', 'papuga', 'orzel', 'kaczka', 'pingwin'])) < 7);
 });
-test('delfin to dla niego ryba, a po trzecim pudełku rekin daje "nie wiem"', () => {
-  const r = start(); r.naucz('pingwin', 'ptak');
-  assert.equal(r.zgadnij('delfin').odp, 'ryba');
-  r.naucz('delfin', 'inne');
-  assert.equal(r.zgadnij('rekin').odp, 'niewiem');
+test('zła etykieta psuje wynik', () => {
+  const r = trenuj(['pszczola', 'pingwin', 'kaczka', 'nietoperz']); r.naucz('mrowka', true);
+  assert.ok(wynik(r) < 7);
 });
-test('uczy się tego, co mu pokazano, także błędu', () => {
-  const r = new Robot(); r.naucz('kos', 'ryba');
-  assert.equal(r.zgadnij('sowa').odp, 'ryba');
+test('mysz i mrówka to dla Robo te same liczby', () => assert.equal(new Robot().odleglosc('mysz', 'mrowka'), 0));
+test('każda kwestia ma nagranie, a każde zwierzę obrazek', () => {
+  for (const k in LINES) assert.ok(existsSync(new URL(`../audio/${k}.mp3`, import.meta.url)), k);
+  for (const k in Z) assert.ok(existsSync(new URL(`../img/${Z[k].img}.svg`, import.meta.url)), k);
 });

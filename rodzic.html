@@ -15,33 +15,32 @@ button{background:#b3261e}li{margin:6px 0}.rec{background:#fff;border-radius:14p
 </head>
 <body><main>
 <h1>Для взрослых</h1>
-<p>Ребёнок учит робота отличать птиц от рыб, ловит его ошибки и решает, что отдать роботу. Занятие на польском, читать не нужно. Кнопка «Aa» включает подписи.</p>
+<p>Ребёнок узнаёт, как работает ИИ: пишет правило, читает данные, тренирует и проверяет робота. Три этапа на польском, всё озвучено, текст виден в облачке.</p>
 <h2>Порядок</h2>
 <ol>
-<li>Сделайте замер А до первого занятия. Не подсказывайте и не говорите, где ошибка.</li>
-<li>Пройдите занятие. Посидите рядом, но дайте ошибаться.</li>
-<li>После занятия попросите рассказать, почему робот перепутал пингвина. Хороший ответ: «в воде он видел только рыб».</li>
-<li>Замер Б нужен через две недели после всех шести занятий. Заранее его не открывайте.</li>
+<li>Сделайте замер А до первого этапа. Не подсказывайте и не говорите, где ошибка.</li>
+<li>Этапы можно пройти за один раз или по одному, место запоминается. Дайте ошибаться: на третьем этапе хороший результат с первой попытки получается редко, так и задумано.</li>
+<li>В конце третьего этапа ребёнок вслух объясняет, почему робот ошибается. Хороший ответ: «он сравнивает с примерами, а похожего примера не было». Заметьте, сколько раз понадобилась помощь: порог для первого занятия не больше двух.</li>
+<li>Замер Б нужен через две недели после всех занятий. Заранее его не открывайте.</li>
 </ol>
-<p><a class="b" href="./#pomiar-a">Замер А</a><a class="b" href="./">Занятие 1</a><a class="b" href="./#pomiar-b">Замер Б</a></p>
+<p><a class="b" href="./#pomiar-a">Замер А</a><a class="b" href="./">Игра</a><a class="b" href="./#pomiar-b">Замер Б</a><a class="b" href="./#wszystko">Все этапы открыты</a></p>
 <h2>Вопрос после замера</h2>
 <p>В конце замера робот просит рассказать, что в работе пекаря (в замере Б: врача) сделает робот, а что человек. Слушайте, называет ли ребёнок задачи для обоих и объясняет ли почему. Запишите ответ сами: сайт его не сохраняет.</p>
 <h2>Результаты на этом устройстве</h2>
 <div id="r"></div>
-<button id="del">Стереть результаты</button>
+<button id="del">Стереть результаты и начать заново</button>
 <h2>Данные</h2>
 <p>Сайт не отправляет ответы и голос. Запись голоса живёт в памяти вкладки, проигрывается один раз и удаляется. Результаты лежат в этом браузере. Хостинг видит адрес сети и факт захода, как у любого сайта.</p>
 <h2>Как думает робот</h2>
-<p>Он ищет среди показанных карточек самую похожую. Признаки карточек (вода, клюв, плавники) заданы заранее, а раскладку по коробкам он узнаёт только от ребёнка. Фон с водой весит больше всего, поэтому пингвин для него рыба.</p>
+<p>Он хранит примеры как четыре числа: крылья, перья, вес, плавает. Для нового животного ищет ближайший пример и повторяет его ответ. Если ближайшие примеры спорят, говорит «не знаю». Ответы не записаны заранее, поэтому результат зависит от выбранных примеров.</p>
 <p>Картинки: Fluent Emoji, Microsoft, лицензия MIT. Голоса: Piper, gosia и darkman.</p>
 </main>
 <script type="module">
-const KEY='naucz-robota',r=document.getElementById('r');
-const RU={typ:'',stawka:'ставка про пингвина',zlapany_pingwin:'сразу поймал ошибку с пингвином',powod:'первая причина ошибки',stawka_kaczka:'ставка про утку',ocena_kaczki:'сразу верно оценил утку',zlapany_delfin:'сразу поймал ошибку с дельфином',podzial:'кому отдал задачи',podpowiedzi:'подсказок и повторов',minuty:'минут',wynik:'верно из 6'};
-const T={d1:'разложить 100 фото',d2:'проверить странные',d3:'придумать, чему учить',robo:'робот',ja:'я',ptak:'птица',ryba:'рыба','zły humor':'робот разозлился','przykłady':'мало примеров (верно)','bateria':'батарейка',true:'да',false:'нет'};
-const t=v=>typeof v==='object'?Object.entries(v).map(([a,b])=>`${T[a]}: ${T[b]}`).join('; '):T[v]??String(v);
+const KEY='naucz-robota-2',r=document.getElementById('r');
+const RU={wynik:'верно из 6',proby_reguly:'правило, верно из 8 по попыткам',bledy_liczby:'ошибок в чтении чисел',proby_treningu:'тренировка, верно из 8 по попыткам',stawki:'ставка ребёнка перед каждым тестом',minuty:'минут'};
+const t=v=>Array.isArray(v)?v.join(' → '):String(v);
 function draw(){let d=[];try{d=JSON.parse(localStorage.getItem(KEY))||[]}catch{}
-r.replaceChildren(...(d.length?d.map(x=>{const e=document.createElement('div');e.className='rec';const h=document.createElement('b');h.textContent=`${new Date(x.kiedy).toLocaleString('ru')} · ${x.typ.replace('lekcja','занятие').replace('pomiar','замер')}`;const u=document.createElement('ul');for(const k in RU)if(RU[k]&&k in x){const l=document.createElement('li');l.textContent=`${RU[k]}: ${t(x[k])}`;u.append(l)}e.append(h,u);return e}):[document.createTextNode('Пока пусто.')]))}
-document.getElementById('del').onclick=()=>{try{localStorage.removeItem(KEY)}catch{}draw()};draw();
+r.replaceChildren(...(d.length?d.map(x=>{const e=document.createElement('div');e.className='rec';const h=document.createElement('b');h.textContent=`${new Date(x.kiedy).toLocaleString('ru')} · ${x.typ.replace('etap','этап').replace('pomiar','замер')}`;const u=document.createElement('ul');for(const k in RU)if(k in x){const l=document.createElement('li');l.textContent=`${RU[k]}: ${t(x[k])}`;u.append(l)}e.append(h,u);return e}):[document.createTextNode('Пока пусто.')]))}
+document.getElementById('del').onclick=()=>{try{localStorage.removeItem(KEY);localStorage.removeItem('naucz-robota-etap')}catch{}draw()};draw();
 </script>
 </body></html>

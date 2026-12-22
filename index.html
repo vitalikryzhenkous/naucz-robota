@@ -3,20 +3,22 @@
 <head>
 <meta charset="utf-8">
 <title>Naucz robota</title>
-<meta name="claude:search" content="Polska gra edukacyjna z głosem: dziecko uczy robota odróżniać ptaki od ryb, sprawdza jego błędy i decyduje, co zrobi robot, a co człowiek. Duże obrazki, bez czytania.">
+<meta name="claude:search" content="Polska gra z głosem dla dzieci od 8 lat o tym, jak działa sztuczna inteligencja: pisanie reguł, dane, trening i test robota, jego pomyłki i podział pracy między człowieka i robota.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="icon" href="img/robot.svg">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <button id="again" aria-label="Powtórz"><img src="img/speaker-high-volume.svg" alt=""></button>
-  <div id="dots" aria-hidden="true"></div>
-  <button id="cc" aria-label="Napisy" aria-pressed="false">Aa</button>
+<header hidden>
+  <button id="mapa" aria-label="Mapa"><img src="img/world-map.svg" alt=""></button>
+  <button id="od-nowa"><img src="img/counterclockwise-arrows-button.svg" alt=""><span>Od początku</span></button>
+  <div id="pasek" aria-hidden="true"><i></i></div>
+  <button id="pomoc" aria-label="Co to jest AI?"><b>?</b></button>
 </header>
-<main id="stage" aria-live="polite"></main>
-<p id="caption" hidden></p>
+<section id="talk"><div id="robo"></div><button id="bubble" aria-label="Powtórz"><img src="img/speaker-high-volume.svg" alt=""><span aria-live="polite"></span></button></section>
+<main id="stage"></main>
+<div id="okno" hidden></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

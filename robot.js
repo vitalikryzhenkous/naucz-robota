@@ -1,36 +1,37 @@
-// Robo uczy się naprawdę: szuka najbardziej podobnej karty wśród pokazanych.
-// Tło (woda albo niebo) liczy się najmocniej, dlatego Robo myli pingwina z rybą.
-const WAGI = { woda: 3, dziob: 1, pletwy: 1 };
-
-export const KARTY = {
-  kos:     { img: 'blackbird',     nazwa: 'kos',            prawda: 'ptak', woda: 0, dziob: 1, pletwy: 0 },
-  sowa:    { img: 'owl',           nazwa: 'sowa',           prawda: 'ptak', woda: 0, dziob: 1, pletwy: 0 },
-  papuga:  { img: 'parrot',        nazwa: 'papuga',         prawda: 'ptak', woda: 0, dziob: 1, pletwy: 0 },
-  ryba:    { img: 'fish',          nazwa: 'ryba',           prawda: 'ryba', woda: 1, dziob: 0, pletwy: 1 },
-  tropik:  { img: 'tropical-fish', nazwa: 'kolorowa ryba',  prawda: 'ryba', woda: 1, dziob: 0, pletwy: 1 },
-  rozdymka:{ img: 'blowfish',      nazwa: 'okrągła ryba',   prawda: 'ryba', woda: 1, dziob: 0, pletwy: 1 },
-  pingwin: { img: 'penguin',       nazwa: 'pingwin',        prawda: 'ptak', woda: 1, dziob: 1, pletwy: 1 },
-  kaczka:  { img: 'duck',          nazwa: 'kaczka',         prawda: 'ptak', woda: 1, dziob: 1, pletwy: 0 },
-  delfin:  { img: 'dolphin',       nazwa: 'delfin',         prawda: 'inne', woda: 1, dziob: 0, pletwy: 1 },
-  rekin:   { img: 'shark',         nazwa: 'rekin',          prawda: 'ryba', woda: 1, dziob: 0, pletwy: 1 },
+// Robo uczy się naprawdę: zapamiętuje przykłady jako liczby i szuka najbliższego.
+export const CECHY = ['skrzydla', 'piora', 'ciezar', 'plywa'];
+const z = (img, nazwa, skrzydla, piora, ciezar, plywa, lata) => ({ img, nazwa, skrzydla, piora, ciezar, plywa, lata: !!lata });
+// ciężar: 0 jak mysz, 1 jak kot, 2 jak dziecko, 3 jak słoń
+export const Z = {
+  sowa: z('owl', 'sowa', 1, 1, 1, 0, 1), papuga: z('parrot', 'papuga', 1, 1, 1, 0, 1), orzel: z('eagle', 'orzeł', 1, 1, 1, 0, 1),
+  kaczka: z('duck', 'kaczka', 1, 1, 1, 1, 1), nietoperz: z('bat', 'nietoperz', 1, 0, 0, 0, 1), pszczola: z('honeybee', 'pszczoła', 1, 0, 0, 0, 1),
+  pingwin: z('penguin', 'pingwin', 1, 1, 2, 1, 0), mrowka: z('ant', 'mrówka', 0, 0, 0, 0, 0), mysz: z('mouse', 'mysz', 0, 0, 0, 0, 0),
+  kot: z('cat', 'kot', 0, 0, 1, 0, 0), ryba: z('fish', 'ryba', 0, 0, 0, 1, 0), slon: z('elephant', 'słoń', 0, 0, 3, 0, 0),
+  motyl: z('butterfly', 'motyl', 1, 0, 0, 0, 1), flaming: z('flamingo', 'flaming', 1, 1, 1, 0, 1), dodo: z('dodo', 'dodo', 1, 1, 2, 0, 0),
+  golab: z('dove', 'gołąb', 1, 1, 0, 0, 1), biedronka: z('lady-beetle', 'biedronka', 1, 0, 0, 0, 1), zaba: z('frog', 'żaba', 0, 0, 0, 1, 0),
+  pies: z('dog', 'pies', 0, 0, 2, 0, 0), slimak: z('snail', 'ślimak', 0, 0, 0, 0, 0),
 };
+export const TRENING = ['sowa', 'pingwin', 'mysz', 'pszczola', 'kot', 'papuga', 'slon', 'kaczka', 'ryba', 'nietoperz', 'mrowka', 'orzel'];
+export const TEST = ['motyl', 'dodo', 'zaba', 'flaming', 'slimak', 'golab', 'pies', 'biedronka'];
+export const DO_REGULY = ['sowa', 'nietoperz', 'pingwin', 'mysz', 'kaczka', 'dodo', 'pszczola', 'slon'];
 
-export function odleglosc(a, b) {
-  return Object.keys(WAGI).reduce((s, k) => s + WAGI[k] * Math.abs(KARTY[a][k] - KARTY[b][k]), 0);
-}
+export const WARUNKI = {
+  skrzydla: { nazwa: 'ma skrzydła', test: (a) => a.skrzydla === 1 },
+  piora: { nazwa: 'ma pióra', test: (a) => a.piora === 1 },
+  lekkie: { nazwa: 'jest lekkie', test: (a) => a.ciezar < 2 },
+  nieplywa: { nazwa: 'nie pływa', test: (a) => a.plywa === 0 },
+};
+export const regula = (warunki, k) => warunki.every((w) => WARUNKI[w].test(Z[k]));
 
 export class Robot {
   constructor() { this.pamiec = []; }
-  naucz(karta, pudelko) {
-    this.pamiec = this.pamiec.filter((p) => p.karta !== karta);
-    this.pamiec.push({ karta, pudelko });
-  }
-  // Zwraca najbliższą kartę. Gdy równie podobne karty leżą w różnych pudełkach: "nie wiem".
-  zgadnij(karta) {
-    if (!this.pamiec.length) return { odp: 'niewiem', wzor: null };
-    const min = Math.min(...this.pamiec.map((p) => odleglosc(p.karta, karta)));
-    const naj = this.pamiec.filter((p) => odleglosc(p.karta, karta) === min);
-    const odp = new Set(naj.map((p) => p.pudelko)).size === 1 ? naj[0].pudelko : 'niewiem';
-    return { odp, wzor: naj[0].karta };
+  naucz(k, lata) { this.pamiec = [...this.pamiec.filter((p) => p.k !== k), { k, lata }]; }
+  odleglosc(a, b) { return CECHY.reduce((s, c) => s + Math.abs(Z[a][c] - Z[b][c]), 0); }
+  // lata: true, false albo null ("nie wiem": równie bliskie przykłady mówią co innego)
+  zgadnij(k) {
+    if (!this.pamiec.length) return { lata: null, wzor: null };
+    const d = this.pamiec.map((p) => this.odleglosc(p.k, k)), min = Math.min(...d);
+    const naj = this.pamiec.filter((_, i) => d[i] === min);
+    return { lata: new Set(naj.map((p) => p.lata)).size === 1 ? naj[0].lata : null, wzor: naj[0].k };
   }
 }

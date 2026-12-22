@@ -1,9 +1,10 @@
 # Naucz robota
 
-Gra głosowa po polsku dla dziecka około 8 lat. Dziecko uczy robota, łapie jego błędy i decyduje, co zostaje dla człowieka. Bez serwera, kont, analityki i żywego AI.
+Gra głosowa po polsku dla dziecka około 8 lat o tym, jak działa AI. Trzy etapy: reguła, dane, trening i test. Bez serwera, kont, analityki i żywego AI.
 
-- `robot.js` — klasyfikator: najbliższa pokazana karta. Cechy kart i wagi ustawione ręcznie.
-- `app.js` — lekcja 1 i pomiary A/B (`#pomiar-a`, `#pomiar-b`).
+- `robot.js` — zwierzęta jako liczby i klasyfikator: najbliższy przykład, przy sprzecznych przykładach „nie wiem”.
+- `app.js` — mapa, etapy, pomoc „?”, pomiary A/B (`#pomiar-a`, `#pomiar-b`), wszystkie etapy otwarte: `#wszystko`.
+- `sfx.js` — dźwięki z Web Audio.
 - `lines.js` → `tools/audio.py` → `audio/*.mp3`. Po zmianie tekstu nagraj ponownie.
 - `rodzic.html` — strona dla dorosłych, wyniki z tego urządzenia.
 
