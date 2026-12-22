@@ -8,6 +8,8 @@ Gra głosowa po polsku dla dziecka około 8 lat o tym, jak działa AI. Trzy etap
 - `lines.js` → `tools/audio.py` → `audio/*.mp3`. Po zmianie tekstu nagraj ponownie.
 - `rodzic.html` — strona dla dorosłych, wyniki z tego urządzenia.
 
+Gra: https://vitalikryzhenkous.github.io/naucz-robota/ · dla dorosłych: https://vitalikryzhenkous.github.io/naucz-robota/rodzic.html
+
 Uruchomienie: `python3 -m http.server`, potem http://localhost:8000. Testy: `npm test`.
 
 W repozytorium nie ma i nie może być danych osobowych: imion, zdjęć, nagrań głosu.
