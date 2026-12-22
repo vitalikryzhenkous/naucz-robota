@@ -1,10 +1,10 @@
 // Sceny laboratorium na płótnie: rysunek i prosty rachunek ruchu. Przebieg lekcji jest w lab.js.
 import { sfx as D } from './sfx.js';
-const PI = Math.PI,
-  K = { sun: '#ffc92e', or: '#ff7b3a', mi: '#5df2a0', sk: '#29d3ff', ca: '#fdfcf7', ink: '#0b2b36', pi: '#f472b6' };
-const rnd = (a, b) => a + Math.random() * (b - a),
-  clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const spok = matchMedia('(prefers-reduced-motion:reduce)').matches;
+const PI = Math.PI;
+export const K = { sun: '#ffc92e', or: '#ff7b3a', mi: '#5df2a0', sk: '#29d3ff', ca: '#fdfcf7', ink: '#0b2b36', pi: '#f472b6' };
+export const rnd = (a, b) => a + Math.random() * (b - a);
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const spok = matchMedia('(prefers-reduced-motion:reduce)').matches;
 let c,
   cv,
   W = 640,
@@ -66,31 +66,31 @@ const rysCz = (dt) => {
   cz = cz.filter((p) => p.l > 0);
 };
 /* rysowanie */
-const gr = (x0, y0, x1, y1, ...s) => {
+export const gr = (x0, y0, x1, y1, ...s) => {
   const g = c.createLinearGradient(x0, y0, x1, y1);
   s.forEach((k, i) => g.addColorStop(i / (s.length - 1), k));
   return g;
 };
-const wiel = (k, ...p) => {
+export const wiel = (k, ...p) => {
   c.fillStyle = k;
   c.beginPath();
   p.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y)));
   c.closePath();
   c.fill();
 };
-const rr = (x, y, w, h, r, k) => {
+export const rr = (x, y, w, h, r, k) => {
   c.fillStyle = k;
   c.beginPath();
   c.roundRect(x, y, w, h, r);
   c.fill();
 };
-const el = (x, y, a, b, k, o = 0) => {
+export const el = (x, y, a, b, k, o = 0) => {
   c.fillStyle = k;
   c.beginPath();
   c.ellipse(x, y, Math.max(a, 0.1), Math.max(b, 0.1), o, 0, 2 * PI);
   c.fill();
 };
-const tlo = (n, f) => {
+export const tlo = (n, f) => {
   const k = n + W.toFixed() + S.toFixed(2);
   if (!tla[k]) {
     const o = document.createElement('canvas');
@@ -105,7 +105,7 @@ const tlo = (n, f) => {
   }
   c.drawImage(tla[k], 0, 0, W, H);
 };
-const pracownia = () =>
+export const pracownia = () =>
   tlo('lab', () => {
     c.fillStyle = gr(0, 0, 0, 300, '#1b7690', '#115468');
     c.fillRect(0, 0, W, H);
@@ -335,7 +335,7 @@ const rysM = () => {
 };
 /* autobus */
 export const B = {};
-const drzewo = (x, y, s) => {
+export const drzewo = (x, y, s) => {
   rr(x - 4 * s, y - 30 * s, 8 * s, 30 * s, 2, '#7a4a2b');
   el(x, y - 46 * s, 22 * s, 26 * s, '#2f9e6b');
   el(x - 7 * s, y - 52 * s, 10 * s, 12 * s, '#5cc98f');
@@ -422,7 +422,7 @@ const rysBus = (dt) => {
   if (B.a < 0 && B.v > 40 && !spok)
     for (const wx of [x0 + 80, x0 + w - 80]) if (Math.random() < 0.5) cz.push({ x: wx - 20, y: 326, vx: -rnd(20, 90), vy: -rnd(10, 50), l: 0.6, k: '#dfe9ec', r: rnd(4, 9), g: -40 });
 };
-const pilka = (x, y, r, o) => {
+export const pilka = (x, y, r, o) => {
   c.save();
   c.translate(x, y);
   el(0, 0, r, r, K.or);
@@ -532,14 +532,14 @@ export const chNowa = () => {
     k.y0 = k.y;
   });
 };
-const kostka = (x, y, s = 13, a = 1) => {
+export const kostka = (x, y, s = 13, a = 1) => {
   c.globalAlpha = a;
   wiel('#fff', [x - s, y - s], [x - s + 7, y - s - 7], [x + s + 7, y - s - 7], [x + s, y - s]);
   wiel('#c3d5da', [x + s, y - s], [x + s + 7, y - s - 7], [x + s + 7, y + s - 7], [x + s, y + s]);
   wiel('#eaf3f5', [x - s, y - s], [x + s, y - s], [x + s, y + s], [x - s, y + s]);
   c.globalAlpha = 1;
 };
-const ruch = (p, z, dt, v) => {
+export const ruch = (p, z, dt, v) => {
   p.a += rnd(-1, 1) * dt * 14;
   p.x += (Math.cos(p.a) * v + (p.vx || 0)) * dt;
   p.y += (Math.sin(p.a) * v + (p.vy || 0)) * dt;
@@ -682,7 +682,7 @@ const rysChem = (dt) => {
 };
 
 /* ===== strzałki sił i dłoń ===== */
-const strz = (x, y, dx, dy, k) => {
+export const strz = (x, y, dx, dy, k) => {
   const d = Math.hypot(dx, dy);
   if (d < 6) return;
   const a = Math.atan2(dy, dx),
@@ -706,7 +706,7 @@ const strz = (x, y, dx, dy, k) => {
   c.fill();
   c.restore();
 };
-const dlon = (x, y, a = 1) => {
+export const dlon = (x, y, a = 1) => {
   c.save();
   c.globalAlpha = a;
   c.translate(x, y);
@@ -767,6 +767,10 @@ export const rekaPrecz = () => {
 };
 
 /* ===== sceny ===== */
+export const wys = () => H;
+export const wstrzas = (n) => {
+  wst = n;
+};
 export const szer = () => W;
 export const szklanka = (gest) => ({
   r: (dt) => {
@@ -1125,7 +1129,7 @@ export function plotno(el2, { stoi, patrzNa }) {
       c.setTransform(S, 0, 0, S, 0, 0);
       c.save();
       if (wst > 0.2 && !spok) c.translate(rnd(-wst, wst), rnd(-wst, wst));
-      sc.r(dt * wolno);
+      sc.r(dt * wolno, c, W, H);
       rysCz(dt);
       reka.f?.(dt);
       if (reka.a) dlon(reka.x, reka.y);
