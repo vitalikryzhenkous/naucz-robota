@@ -4,9 +4,9 @@ import * as S from './sceny.js';
 import { sfx as D } from './sfx.js';
 const { K, clamp } = S;
 const PI = Math.PI;
-const lin = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
-const gladko = (q) => q * q * (3 - 2 * q);
-const kreska = (c, k, w, ...p) => {
+export const lin = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
+export const gladko = (q) => q * q * (3 - 2 * q);
+export const kreska = (c, k, w, ...p) => {
   c.strokeStyle = k;
   c.lineWidth = w;
   c.lineCap = c.lineJoin = 'round';
@@ -32,7 +32,7 @@ const usta = (c, x, y, r, typ, k = K.ink) => {
   c.stroke();
 };
 /* Człowiek: w = włosy, u = ubranie, m = usta, l i p = kąty rąk, s = siedzi */
-const ludek = (c, x, y, h, { w = '', u = '#7c3aed', m = '', l = 0.5, p = 0.5, s = 0, o = 0, oczy = [0, 0] } = {}) => {
+export const ludek = (c, x, y, h, { w = '', u = '#7c3aed', m = '', l = 0.5, p = 0.5, s = 0, o = 0, oczy = [0, 0] } = {}) => {
   const j = h / 100;
   c.save();
   c.translate(x, y);
@@ -90,7 +90,7 @@ const ludek = (c, x, y, h, { w = '', u = '#7c3aed', m = '', l = 0.5, p = 0.5, s 
   c.restore();
 };
 /* Mały Alebob: m = mina, c0 = czapka */
-const robocik = (c, x, y, h, { m = '', o = 0, czapka = '', l = 0.5, p = 0.5, oczy = [0, 0] } = {}) => {
+export const robocik = (c, x, y, h, { m = '', o = 0, czapka = '', l = 0.5, p = 0.5, oczy = [0, 0] } = {}) => {
   const j = h / 100;
   c.save();
   c.translate(x, y);
@@ -144,7 +144,7 @@ const robocik = (c, x, y, h, { m = '', o = 0, czapka = '', l = 0.5, p = 0.5, ocz
   }
   c.restore();
 };
-const trawa = (nazwa, W, H, wiecej) =>
+export const trawa = (nazwa, W, H, wiecej) =>
   S.tlo(nazwa, () => {
     S.wiel(S.gr(0, 0, 0, 300, '#6fd6f2', '#e5f8fb'), [0, 0], [W, 0], [W, H], [0, H]);
     S.el(W * 0.14, 60, 26, 26, K.sun);
@@ -152,7 +152,7 @@ const trawa = (nazwa, W, H, wiecej) =>
     S.wiel('#3fae7b', [0, 306], [W, 306], [W, H], [0, H]);
     wiecej?.();
   });
-const pokoj = (nazwa, W, H, sciana, wiecej) =>
+export const pokoj = (nazwa, W, H, sciana, wiecej) =>
   S.tlo(nazwa, () => {
     S.wiel(sciana, [0, 0], [W, 0], [W, H], [0, H]);
     for (let x = 20; x < W; x += 46) S.rr(x, 0, 14, 300, 0, '#ffffff22');
@@ -160,7 +160,7 @@ const pokoj = (nazwa, W, H, sciana, wiecej) =>
     S.wiel('#8a4f2a', [0, 300], [W, 300], [W, 308], [0, 308]);
     wiecej?.();
   });
-const stol = (x, y, w) => {
+export const stol = (x, y, w) => {
   S.rr(x - w / 2, y, w, 12, 4, '#d9824a');
   for (const q of [-1, 1]) S.rr(x + q * (w / 2 - 20) - 6, y + 12, 12, 300, 2, '#b86835');
 };
@@ -169,7 +169,7 @@ const butla = (c, x, y, k) => {
   S.wiel(k, [x - 14, y - 20], [x + 14, y - 20], [x + 24, y], [x - 24, y]);
   kreska(c, '#effbfd', 3, [x - 7, y - 60], [x - 7, y - 36], [x - 24, y], [x + 24, y], [x + 7, y - 36], [x + 7, y - 60]);
 };
-const chmurka = (c, x, y, r) => {
+export const chmurka = (c, x, y, r) => {
   S.el(x, y, r * 1.5, r, '#fff');
   S.el(x - r, y + r * 0.2, r * 0.8, r * 0.7, '#fff');
   S.el(x + r, y + r * 0.2, r * 0.8, r * 0.7, '#fff');

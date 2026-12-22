@@ -26,5 +26,6 @@ export const sfx = {
   buch: () => ton(150, 0, 0.18, 'sine', 0.2, 60),
   plum: () => ton(320, 0, 0.18, 'sine', 0.16, 900),
   pisk: () => ton(1500, 0, 0.45, 'sawtooth', 0.03, 700),
+  pik: () => ton(1500, 0, 0.035, 'square', 0.045),
   silnik: () => ton(70, 0, 0.9, 'sawtooth', 0.05, 180),
 };

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { LINES } from '../lines.js';
-const src = ['app.js', 'lab.js', 'fizyka.js', 'chemia.js', 'matma.js', 'historie.js', 'alebob.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
+const src = ['app.js', 'lab.js', 'fizyka.js', 'chemia.js', 'matma.js', 'historie.js', 'mineraly.js', 'promienie.js', 'skamienialosci.js', 'alebob.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
 
 test('każda użyta kwestia istnieje, a robot ma jedno imię', () => {
   for (const [, id] of src.matchAll(/'((?:[a-z]\d?_|dom_|tell|map|intro)[a-z0-9_]*)'/g)) assert.ok(LINES[id], id);
@@ -17,7 +17,7 @@ test('sztuczka z kartami: suma wybranych kart daje każdą liczbę od 1 do 15', 
 test('każda kwestia nowych doświadczeń jest użyta i ma nagranie', () => {
   for (const id in LINES) {
     assert.ok(existsSync(new URL(`../audio/${id}.mp3`, import.meta.url)), id);
-    if (/^([pjrkhsdulx]_|dom_)/.test(id)) assert.ok(src.includes(`'${id}'`), id);
+    if (/^([pjrkhsdulx]_|g\d?_|dom_)/.test(id)) assert.ok(src.includes(`'${id}'`), id);
   }
 });
 test('42 złożenia kartki 0,1 mm sięgają Księżyca, 41 jeszcze nie', () => {

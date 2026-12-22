@@ -426,7 +426,7 @@ function graj_opyt(i, k) {
     polka(i, true);
   });
 }
-// Półka jednej nauki: cztery doświadczenia, od łatwych do trudnych. Wszystkie otwarte.
+// Półka jednej nauki: cztery albo sześć doświadczeń, od łatwych do trudnych. Wszystkie otwarte.
 function polka(i, cicho) {
   teraz = null;
   zadanie = 'polka';
@@ -498,7 +498,7 @@ const pomiar = (set) => nowy(async () => {
 /* ---------- start ---------- */
 function start() {
   const m = location.hash.match(/^#pomiar-([ab])$/);
-  const nauka = location.hash.match(/^#lab-([123])(?:-([1-4]))?$/);
+  const nauka = location.hash.match(/^#lab-([1-4])(?:-([1-6]))?$/);
   stage.innerHTML = `<h1 class="zdanie">Naucz robota</h1><button class="btn go" data-v="start">Start</button><a class="maly" href="rodzic.html">Dla dorosłych</a>`;
   $('#bubble').hidden = true;
   document.body.className = 'powitanie';

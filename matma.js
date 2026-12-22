@@ -4,7 +4,7 @@ import { sfx as D } from './sfx.js';
 import { rys, str, papier, napis } from './rysunki.js';
 const { K, clamp } = S;
 const PI = Math.PI;
-const pisz = (c, t, x, y, r, k = '#fff') => {
+export const pisz = (c, t, x, y, r, k = '#fff') => {
   c.font = `800 ${r}px Nunito,sans-serif`;
   c.textAlign = 'center';
   c.textBaseline = 'middle';
@@ -24,7 +24,7 @@ const kratka = (c, W, H) =>
   });
 const liczby = (t) => t.map((n) => `<button class="btn liczba" data-v="${n}">${n}</button>`).join('');
 // Pytanie o liczbę: po pomyłce podpowiedź i ta sama próba.
-async function ile(L, id, opcje, dobra, blad) {
+export async function ile(L, id, opcje, dobra, blad) {
   L.zadanie(id);
   L.przyciski(liczby(opcje));
   let v = await L.ask(id);
