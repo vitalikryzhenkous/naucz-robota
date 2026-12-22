@@ -408,19 +408,36 @@ function graj_etap(i) {
     mapa();
   });
 }
-function graj_nauke(i) {
-  teraz = `n${i}`;
+// Zapis sprzed półki trzymał numery nauk: 0, 1, 2.
+const zrobione = () => get(LAB, []).map((x) => ['f1', 'c1', 'm1'][x] ?? x);
+const gwiazdki = (n) => `<i class="gw" aria-label="poziom ${n} z 3">${[1, 2, 3].map((x) => `<svg viewBox="0 0 24 24" class="${x <= n ? 'jest' : ''}"><path d="M12 2l3 6.6 7.2.8-5.4 4.9 1.5 7.1L12 17.8 5.7 21.4l1.5-7.1L1.800 9.400 9 8.6z"/></svg>`).join('')}</i>`;
+function graj_opyt(i, k) {
+  teraz = `n${i}-${k}`;
   nowy(async () => {
     pasek(0);
     $('#od-nowa').hidden = false;
     document.body.classList.add('lab');
-    const w = { typ: `lab: ${NAUKI[i].nazwa}` }, t0 = Date.now(), r = run;
+    const o = NAUKI[i].opyty[k], w = { typ: `lab: ${NAUKI[i].nazwa}, ${o.nazwa}` }, t0 = Date.now(), r = run;
     const wyjscie = (f) => { sprzatanie = () => { f(); document.body.classList.remove('lab'); }; };
-    await laboratorium({ stage, say, ask, sleep, mina, sfx, pasek, patrzNa, wyjscie, choose, stoi: () => !okno.hidden, zadanie: (id) => { zadanie = id; } }, i, w);
+    await laboratorium({ stage, say, ask, sleep, mina, sfx, pasek, patrzNa, wyjscie, choose, stoi: () => !okno.hidden, zadanie: (id) => { zadanie = id; } }, o, w);
     if (r !== run) return;
     save({ ...w, minuty: Math.round((Date.now() - t0) / 6000) / 10 });
-    put(LAB, [...new Set([...get(LAB, []), i])]);
-    mapa();
+    put(LAB, [...new Set([...zrobione(), o.id])]);
+    polka(i, true);
+  });
+}
+// Półka jednej nauki: cztery doświadczenia, od łatwych do trudnych. Wszystkie otwarte.
+function polka(i, cicho) {
+  teraz = null;
+  zadanie = 'polka';
+  nowy(async () => {
+    pasek(0);
+    $('#od-nowa').hidden = true;
+    const z = zrobione();
+    stage.innerHTML = `<div class="polka" style="--a:${NAUKI[i].kolor}">${NAUKI[i].opyty.map((o, k) => `<button data-v="${k}" class="${z.includes(o.id) ? 'gotowy' : ''}">${o.obraz}<span>${o.nazwa}</span>${gwiazdki(o.poziom)}</button>`).join('')}</div>`;
+    const c = choose();
+    if (!cicho) say('polka');
+    graj_opyt(i, +await c);
   });
 }
 function mapa(cicho) {
@@ -429,15 +446,15 @@ function mapa(cicho) {
   nowy(async () => {
     pasek(0);
     $('#od-nowa').hidden = true;
-    const e = get(ETAP, 0), wszystko = location.hash === '#wszystko';
+    const gotowe = zrobione(), e = get(ETAP, 0), wszystko = location.hash === '#wszystko';
     stage.innerHTML = `<div class="mapa">${ETAPY.map(([n, o, , , ik], i) => `<button class="etap ${i < e ? 'gotowy' : ''} ${i === e ? 'teraz' : ''}" data-v="${i}" ${i > e && !wszystko ? 'disabled' : ''}><b>${i + 1}</b><span>${n}<small>${o}</small></span>${img(i > e && !wszystko ? 'locked' : i < e ? 'check-mark-button' : ik)}</button>`).join('')}</div>
-      <div class="nauki">${NAUKI.map((n, i) => `<button data-v="n${i}" style="--a:${n.kolor}" class="${get(LAB, []).includes(i) ? 'gotowy' : ''}">${n.obraz}<span>${n.nazwa}</span></button>`).join('')}</div>
+      <div class="nauki">${NAUKI.map((n, i) => `<button data-v="n${i}" style="--a:${n.kolor}" class="${n.opyty.every((o) => gotowe.includes(o.id)) ? 'gotowy' : ''}">${n.obraz}<span>${n.nazwa}</span><small>${n.opyty.filter((o) => gotowe.includes(o.id)).length} / ${n.opyty.length}</small></button>`).join('')}</div>
       <div class="row">${e ? '<button class="maly" data-v="reset">Zacznij wszystko od nowa</button>' : ''}<a class="maly" href="rodzic.html">Dla dorosłych</a></div>`;
     const c = choose();
     if (!cicho) sayDo(c, ...(e < ETAPY.length ? ['map_r', 'map'] : ['map']));
     let v = await c;
     if (v === 'reset') { v = await ask('reset_q'); if (v === 'reset') { put(ETAP, 0); put(LAB, []); witaj(); return; } }
-    if (v[0] === 'n') { graj_nauke(+v[1]); return; }
+    if (v[0] === 'n') { polka(+v[1]); return; }
     graj_etap(+v);
   });
 }
@@ -481,7 +498,7 @@ const pomiar = (set) => nowy(async () => {
 /* ---------- start ---------- */
 function start() {
   const m = location.hash.match(/^#pomiar-([ab])$/);
-  const nauka = location.hash.match(/^#lab-([123])$/);
+  const nauka = location.hash.match(/^#lab-([123])(?:-([1-4]))?$/);
   stage.innerHTML = `<h1 class="zdanie">Naucz robota</h1><button class="btn go" data-v="start">Start</button><a class="maly" href="rodzic.html">Dla dorosłych</a>`;
   $('#bubble').hidden = true;
   document.body.className = 'powitanie';
@@ -491,14 +508,14 @@ function start() {
     $('header').hidden = $('#bubble').hidden = false;
     robo.className = '';
     if (m) pomiar(m[1]);
-    else if (nauka) graj_nauke(+nauka[1] - 1);
+    else if (nauka) nauka[2] ? graj_opyt(nauka[1] - 1, nauka[2] - 1) : polka(nauka[1] - 1);
     else if (get(ETAP, 0) || location.hash === '#wszystko') mapa();
     else witaj();
   });
 }
 $('#bubble').onclick = () => { if (last) { const r = run, id = last; stopTalk(); if (r === run) setTimeout(() => { if (r === run && player.paused) say(id); }, 60); } };
 $('#mapa').onclick = () => { sfx.klik(); mapa(true); };
-$('#od-nowa').onclick = () => { sfx.klik(); if (typeof teraz === 'string') graj_nauke(+teraz[1]); else if (teraz !== null) graj_etap(teraz); };
+$('#od-nowa').onclick = () => { sfx.klik(); if (typeof teraz === 'string') graj_opyt(+teraz[1], +teraz[3]); else if (teraz !== null) graj_etap(teraz); };
 
 // Pomoc zatrzymuje etap: następna kwestia czeka na zamknięcie okna.
 const POMOC = [['?', 'Co mam teraz zrobić?', 'compass'], ['h_ai', 'Co to jest AI?', 'graduation-cap'], ['h_robo', 'Jak działa Alebob?', 'gear'], ['h_po', 'Po co uczymy robota?', 'robot']];
