@@ -39,8 +39,8 @@ async function ile(L, id, opcje, dobra, blad) {
 
 /* ===== Czekolada: łamię tam, gdzie łatwo liczyć ===== */
 const T = {};
-const tabliczka = (kol, wier) => Object.assign(T, { kol, wier, ci: 0, rozs: 0, zlam: 0, lw: 0, lp: 0, suma: 0, h: 0, zach: 0 });
-const bok = () => Math.min(34, (S.szer() - 90) / T.kol, 286 / T.wier);
+const tabliczka = (kol, wier) => Object.assign(T, { kol, wier, ci: 0, rozs: 0, zlam: 0, sl: 0, sp: 0, rown: '', h: 0, zach: 0 });
+const bok = () => Math.min(54, (S.szer() - 90) / T.kol, 220 / T.wier);
 const kx = (k) => S.szer() / 2 + (k - T.kol / 2) * bok();
 const zlam = () => {
   if (T.zlam || !T.ci) return;
@@ -64,6 +64,12 @@ const czeko = (gest) => ({
         S.rr(x, y, b, b, 2, '#5b2f17');
         S.rr(x + 2, y + 2, b - 4, b - 4, 5, T.zlam && !lewa ? '#a4683c' : '#7b4422');
         S.rr(x + 6, y + 5, b - 14, 4, 2, '#ffffff3a');
+        // policzone kostki świecą rzędami
+        const nr = lewa ? w * T.ci + k + 1 : w * (T.kol - T.ci) + k - T.ci + 1;
+        if (nr <= (lewa ? T.sl : T.sp)) {
+          S.rr(x + 2, y + 2, b - 4, b - 4, 5, '#ffc92e55');
+          S.el(x + b / 2, y + b / 2, b * 0.13, b * 0.13, K.sun);
+        }
       }
     if (T.ci && !T.zlam) {
       const x = kx(T.ci);
@@ -86,9 +92,10 @@ const czeko = (gest) => ({
       pisz(c, T.kol - T.ci, px, gora, 24, K.sun);
     } else pisz(c, T.kol, W / 2, gora, 24, K.sun);
     pisz(c, T.wier, Math.max(15, kx(0) - T.rozs - 20), 196, 24, K.mi);
-    if (T.lw) pisz(c, T.ci * T.wier, lx, 196, 44);
-    if (T.lp) pisz(c, (T.kol - T.ci) * T.wier, px, 196, T.kol - T.ci > 1 ? 44 : 26);
-    if (T.suma) pisz(c, T.kol * T.wier, W / 2, 196, 76, K.sun);
+    const dol = y0 + T.wier * b + 40;
+    if (T.sl) pisz(c, T.sl, lx, dol, 46);
+    if (T.sp) pisz(c, T.sp, px, dol, 46);
+    if (T.rown) pisz(c, T.rown, W / 2, 46, 46, K.sun);
     if (gest && T.zach && !T.zlam && !S.spok) {
       T.zach += dt;
       const q = (T.zach % 2.4) / 2.4;
@@ -144,38 +151,52 @@ const CZEK = (n) => {
     for (let w = 0; w < 4; w++) s += `<rect x="${12 + k * 15 + (k >= n ? 10 : 0)}" y="${16 + w * 15}" width="14" height="14" rx="3" fill="${k >= n ? '#a4683c' : '#7b4422'}"/>`;
   return s;
 };
+// Liczenie na oczach dziecka: najpierw jeden kawałek rzędami, potem drugi.
+const policz = async (L) => {
+  const nr = (T.nr = (T.nr || 0) + 1); // nowe zadanie przerywa stare liczenie
+  T.sl = T.sp = 0;
+  for (const [pole, ile] of [
+    ['sl', T.ci],
+    ['sp', T.kol - T.ci],
+  ]) {
+    for (let w = 0; w < T.wier; w++) {
+      if (nr !== T.nr) return;
+      T[pole] += ile;
+      L.sfx.klik();
+      await L.sleep(430);
+    }
+    await L.sleep(250);
+  }
+};
+const dodawanie = (wynik) => {
+  T.rown = `${T.ci * T.wier} + ${(T.kol - T.ci) * T.wier} = ${wynik}`;
+};
 async function czekolada(L, w) {
-  const { say, sleep, mina, pasek, cel, przyciski, wybor, koniec, sfx } = L;
-  tabliczka(7, 8);
+  const { say, sleep, mina, pasek, cel, przyciski, wybor, koniec, kroki, krok, sfx } = L;
+  tabliczka(6, 2);
   S.scena(czeko());
   let t = say('d_1');
-  await sleep(1700);
+  await sleep(2300);
   for (let n = 1; n < 6; n++) {
     T.ci = n;
     sfx.klik();
-    await sleep(150);
+    await sleep(260);
   }
-  await sleep(400);
+  await sleep(500);
   zlam();
   await t;
-  await sleep(500);
   t = say('d_2');
-  await sleep(200);
-  T.lw = 1;
-  await sleep(900);
-  T.lp = 1;
-  await sleep(1100);
-  T.lw = T.lp = 0;
-  T.zlam = 2;
-  T.suma = 1;
+  await policz(L);
+  dodawanie(12);
   sfx.mniam();
   await t;
-  await sleep(900);
+  await sleep(1200);
   const zad = [
-    [6, 7, 'd_3', [36, 42, 48]],
-    [9, 6, 0, [54, 45, 63]],
-    [12, 8, 'd_4', [86, 108, 96]],
+    [7, 2, 'd_3', [12, 14, 16]],
+    [6, 3, 'd_4', [18, 16, 20]],
+    [7, 3, 0, [20, 24, 21]],
   ];
+  const STRZ = (v, d) => `<button class="btn go" data-v="${v}" aria-label="${v < 0 ? 'W lewo' : 'W prawo'}"><svg viewBox="0 0 34 30">${str(d)}</svg></button>`;
   for (let n = 0; n < 3; n++) {
     const [kol, wier, id, opcje] = zad[n];
     pasek(0.25 + n * 0.19);
@@ -184,9 +205,8 @@ async function czekolada(L, w) {
     T.ci = n ? 1 : 0;
     S.scena(czeko(true));
     if (id) cel(id);
-    przyciski(
-      `<button class="btn go" data-v="-1" aria-label="W lewo"><svg viewBox="0 0 34 30">${str('M28 15H6m9-9-9 9 9 9')}</svg></button><button class="btn go" data-v="1" aria-label="W prawo"><svg viewBox="0 0 34 30">${str('M6 15h22m-9-9 9 9-9 9')}</svg></button><button class="btn ow" data-v="z">Złam!</button>`,
-    );
+    przyciski(STRZ(-1, 'M28 15H6m9-9-9 9 9 9') + STRZ(1, 'M6 15h22m-9-9 9 9-9 9') + '<button class="btn ow" data-v="z">Złam!</button>');
+    kroki([rys(CZEK(5)), rys(napis('1 2 3', 60, 60, 38)), rys(napis('+', 60, 66, 70))]);
     for (;;) {
       const v = await wybor();
       if (v !== 'z') {
@@ -196,24 +216,32 @@ async function czekolada(L, w) {
     }
     zlam();
     przyciski('');
+    krok(1);
     await sleep(700);
+    await policz(L);
+    dodawanie('?');
+    krok(2);
     await ile(L, 'd_q', opcje, kol * wier, () => {
-      T.lw = T.lp = 1;
       say('d_nie');
+      policz(L);
     });
-    T.lw = T.lp = 1;
+    kroki(null);
+    T.nr++;
+    T.sl = T.ci * wier;
+    T.sp = (kol - T.ci) * wier;
+    dodawanie(kol * wier);
+    T.zlam = 2; // kawałki wracają do siebie
     sfx.dobrze();
-    await sleep(700);
-    T.lw = T.lp = 0;
-    T.zlam = 2;
-    T.suma = 1;
     S.iskry(S.szer() / 2, 196, 26, [K.sun, '#fff']);
-    if (n !== 1) {
+    if (!n) {
+      await sleep(500);
+      await say('d_czemu');
+    } else {
       S.konfetti();
       mina('happy jezyk');
       await say('d_tak');
       mina();
-    } else await sleep(900);
+    }
   }
   await koniec('m_zas', 'd_zyc', [rys(CZEK(9)), rys(CZEK(4)), rys(CZEK(4) + str('M30 84h26m-8-6 8 6-8 6M94 84H78m7-6-7 6 7 6'))], 0, bulki);
 }
@@ -221,10 +249,10 @@ async function czekolada(L, w) {
 /* ===== Wieże z par: suma w sekundę ===== */
 const Y = { b: [] };
 const slupki = (n) => {
-  Object.assign(Y, { n, zazn: 0, zle: 0, suma: 0, wys: 0 });
+  Object.assign(Y, { n, zazn: 0, zle: 0, wys: 0, kum: [] });
   Y.b = Array.from({ length: n }, (_, i) => ({ v: i + 1, x: null, y: 0, na: 0, tx: i, wej: i * 0.05 }));
 };
-const jed = () => Math.min(20, 268 / (Y.n + 1));
+const jed = () => Math.min(30, 250 / (Y.n + 1));
 const szk = () => Math.min(56, (S.szer() - 70) / Y.n);
 const DOL = 346;
 const parzysta = (v) => Y.n + 1 - v;
@@ -251,7 +279,7 @@ const wiezowa = (gest) => ({
       const nosi = b.na ? Y.b[b.na - 1] : null,
         gdzie = nosi || b;
       const kol = gotowe ? gdzie.v - Y.n * 0.75 - 0.5 : gdzie.v - 1 - (Y.n - 1) / 2;
-      const tx = W / 2 + kol * s * (gotowe && Y.n < 12 ? 1.25 : 1),
+      const tx = W / 2 + kol * s * (gotowe ? 1.25 : 1),
         ty = DOL - (nosi ? b.na * u : 0);
       if (b.x === null) {
         b.x = tx;
@@ -291,7 +319,8 @@ const wiezowa = (gest) => ({
       c.setLineDash([]);
       pisz(c, Y.n + 1, 32, g - 20, 30, K.sun);
     }
-    if (Y.licz) pisz(c, `${Y.n / 2} × ${Y.n + 1}${Y.suma ? ` = ${Y.suma}` : ''}`, W / 2, 34, 44, Y.suma ? K.sun : '#fff');
+    // liczenie po kolei: 7, 14, 21 nad równymi wieżami
+    Y.kum.forEach((v, i) => pisz(c, v, W / 2 + (i + 0.5 - Y.n / 4) * s * 1.25, DOL - (Y.n + 1) * u - 28, Math.min(38, s * 0.8), v === '?' || i === Y.n / 2 - 1 ? K.sun : '#fff'));
   },
   oko: () => {
     const b = Y.b.find((q) => q.lot);
@@ -304,144 +333,119 @@ const wiezowa = (gest) => ({
   },
 });
 /* z życia: mały Gauss przy tablicy */
-const gauss = () => {
+// Obrazek do kolejności: wieża z k klocków, na niej jeszcze m.
+const WIEZA = (k, m) =>
+  `<rect x="${k * 24 - 10}" y="${82 - k * 14}" width="20" height="${k * 14}" rx="3" fill="#29d3ff"/>` +
+  (m ? `<rect x="${k * 24 - 10}" y="${81 - (k + m) * 14}" width="20" height="${m * 14}" rx="3" fill="#ffc92e"/>` : '');
+/* z życia: małe pudełka na duże, wszystkie stosy równe */
+const pudla = () => {
   let t = 0;
   return {
-    r: (dt, c, W, H) => {
-      S.tlo('klasa', () => {
-        S.wiel('#ffe2b0', [0, 0], [W, 0], [W, H], [0, H]);
-        S.wiel('#a3552a', [0, 340], [W, 340], [W, H], [0, H]);
-        S.rr(W / 2 - 176, 34, 352, 186, 10, '#8a4f2a');
-        S.rr(W / 2 - 166, 44, 332, 166, 5, '#1f5c46');
-      });
+    r: (dt, c, W) => {
+      S.pracownia();
       t += dt;
-      pisz(c, '1 + 2 + 3 … + 100', W / 2, 84, 30);
-      if (t > 1.2) pisz(c, '50 × 101', W / 2, 128, 32, K.mi);
-      if (t > 2.4) pisz(c, '5050', W / 2, 178, 48, K.sun);
-      const x = W / 2,
-        y = 300 - Math.abs(Math.sin(t * 4)) * (t > 2.4 ? 16 : 0);
-      S.rr(x - 26, y - 8, 52, 70, 18, '#2563eb');
-      S.el(x, y - 34, 28, 29, '#ffd9b8');
-      S.el(x, y - 54, 30, 15, '#8a4f2a');
-      S.el(x - 10, y - 32, 3.5, 4.5, K.ink);
-      S.el(x + 10, y - 32, 3.5, 4.5, K.ink);
-      c.strokeStyle = K.ink;
-      c.lineWidth = 3;
-      c.lineCap = 'round';
-      c.beginPath();
-      c.arc(x, y - 26, 10, 0.3, PI - 0.3);
-      c.stroke();
-      c.strokeStyle = '#2563eb';
-      c.lineWidth = 13;
-      c.beginPath();
-      c.moveTo(x + 22, y + 6);
-      c.lineTo(x + 48, y - 26);
-      c.stroke();
-      S.el(x + 50, y - 30, 8, 8, '#ffd9b8');
+      const o = Math.min(120, (W - 40) / 3),
+        s = o * 0.82;
+      for (let i = 0; i < 3; i++) {
+        const x = W / 2 + (i - 1) * o,
+          duze = 150 - i * 24,
+          male = 190 - duze,
+          q = clamp((t - 1 - i * 0.7) * 2.2, 0, 1),
+          y = 312 - duze - (1 - q * q) * 230;
+        const pud = (g, h, k, tasma) => {
+          S.rr(x - s / 2, g, s, h - 2, 4, k);
+          S.rr(x - s * 0.09, g, s * 0.18, h - 2, 0, tasma);
+        };
+        pud(312 - duze, duze, '#c98f4e', '#e8c28d');
+        if (q) pud(y, male, '#e9a455', '#ffe2b0');
+      }
+      if (t > 3.2) {
+        c.strokeStyle = K.sun;
+        c.lineWidth = 4;
+        c.setLineDash([10, 8]);
+        c.beginPath();
+        c.moveTo(W / 2 - o * 1.5, 118);
+        c.lineTo(W / 2 + o * 1.5, 118);
+        c.stroke();
+        c.setLineDash([]);
+      }
     },
-    oko: () => [S.szer() / 2, 150],
+    oko: () => [S.szer() / 2, 200],
   };
 };
-const KART = (n, x, y, k = '#fff') => `<rect x="${x}" y="${y}" width="22" height="30" rx="4" fill="${k}" stroke="#0b2b36" stroke-width="2.5"/>${napis(n, x + 11, y + 21, 17)}`;
 async function wieze(L, w) {
-  const { say, ask, sleep, mina, pasek, cel, przyciski, wybor, koniec, sfx } = L;
-  Object.assign(Y, { licz: 0, kolor: 0 });
-  slupki(6);
+  const { say, sleep, mina, pasek, cel, przyciski, koniec, sfx } = L;
+  const skacz = async (ile, krokiem) => {
+    for (let i = 1; i <= ile; i++) {
+      Y.kum.push(i * krokiem);
+      sfx.klik();
+      await sleep(520);
+    }
+  };
+  slupki(4);
   S.scena(wiezowa());
   await say('u_1');
   Y.wys = 1;
   let t = say('u_2');
-  for (const a of [6, 5, 4]) {
-    await sleep(400);
+  for (const a of [4, 3]) {
+    await sleep(700);
     polacz(a);
-    await sleep(650);
+    await sleep(900);
   }
   await t;
-  await sleep(400);
   t = say('u_3');
-  Y.licz = 1;
-  await sleep(1200);
-  Y.suma = 21;
+  await sleep(300);
+  await skacz(2, 5);
   await t;
-  await sleep(700);
-  // sam łączy pary od 1 do 10
-  pasek(0.25);
-  Y.licz = 0;
-  slupki(10);
-  Y.wys = 1;
-  przyciski('');
-  let zostalo = 5;
-  S.scena(
-    wiezowa((v) => {
-      const zajety = (q) => Y.b[q - 1].na || Y.b.some((b) => b.na === q);
-      if (zajety(v)) return;
-      if (!Y.zazn || Y.zazn === v) {
-        Y.zazn = Y.zazn === v ? 0 : v;
-        sfx.klik();
-      } else if (Y.zazn + v === 11) {
-        Y.zazn = 0;
-        polacz(v);
-        zostalo--;
-        pasek(0.25 + (5 - zostalo) * 0.05);
-      } else {
-        Object.assign(Y, { zle: 0.5, z1: v, z2: Y.zazn, zazn: 0 });
-        sfx.niewiem();
-        say('u_nie');
-      }
-    }),
-  );
-  cel('u_4');
-  await S.kiedy(() => !zostalo && !Y.b.some((b) => b.lot));
-  await sleep(600);
-  Y.licz = 1;
-  await ile(L, 'u_5', [50, 55, 65], 55, () => say('u_5'));
-  Y.suma = 55;
-  sfx.dobrze();
-  S.konfetti();
-  mina('happy');
-  await say('u_tak');
-  mina();
-  // od 1 do 20: wieże składają się same
-  pasek(0.65);
-  Y.licz = 0;
-  slupki(20);
-  Y.wys = 1;
-  przyciski('');
-  await sleep(1300);
-  for (let a = 20; a > 10; a--) {
-    polacz(a);
-    await sleep(170);
+  await sleep(900);
+  // dziecko łączy pary samo: najpierw sześć wież, potem dziesięć
+  for (const [n, id, pyt, opcje] of [
+    [6, 'u_4', 'u_5', [20, 21, 24]],
+    [10, 'u_6', 'u_7', [50, 55, 60]],
+  ]) {
+    pasek(n < 10 ? 0.25 : 0.55);
+    slupki(n);
+    Y.wys = 1;
+    przyciski('');
+    let zostalo = n / 2;
+    S.scena(
+      wiezowa((v) => {
+        const zajety = (q) => Y.b[q - 1].na || Y.b.some((b) => b.na === q);
+        if (zajety(v)) return;
+        if (!Y.zazn || Y.zazn === v) {
+          Y.zazn = Y.zazn === v ? 0 : v;
+          sfx.klik();
+        } else if (Y.zazn + v === n + 1) {
+          Y.zazn = 0;
+          polacz(v);
+          zostalo--;
+        } else {
+          Object.assign(Y, { zle: 0.5, z1: v, z2: Y.zazn, zazn: 0 });
+          sfx.niewiem();
+          say('u_nie');
+        }
+      }),
+    );
+    cel(id);
+    await S.kiedy(() => !zostalo && !Y.b.some((b) => b.lot));
+    await sleep(600);
+    await skacz(n / 2 - 1, n + 1);
+    Y.kum.push('?');
+    const suma = (n / 2) * (n + 1);
+    await ile(L, pyt, opcje, suma, () => say(pyt));
+    Y.kum[n / 2 - 1] = suma;
+    sfx.dobrze();
+    S.konfetti();
+    mina(n < 10 ? 'happy' : 'szok tanczy');
+    await say('u_tak');
+    mina();
   }
-  await S.kiedy(() => !Y.b.some((b) => b.lot));
-  await ile(L, 'u_6', [120, 200, 210], 210, () => {
-    Y.licz = 1;
-    say('u_5');
-  });
-  Y.licz = 1;
-  Y.suma = 210;
-  sfx.dobrze();
-  S.konfetti();
-  mina('szok tanczy');
-  await say('u_tak');
-  mina();
   await koniec(
     'm_zas',
     'u_zyc',
-    [
-      rys([1, 2, 3].map((n, i) => KART(n, 22 + i * 27, 10)).join('') + [4, 5, 6].map((n, i) => KART(n, 22 + i * 27, 48)).join('')),
-      rys(
-        [
-          [1, 6],
-          [2, 5],
-          [3, 4],
-        ]
-          .map(([a, b], i) => KART(a, 22 + i * 27, 10, '#ffe28a') + KART(b, 22 + i * 27, 48, '#ffe28a'))
-          .join(''),
-      ),
-      rys(napis('3 × 7', 60, 42, 30) + napis('= 21', 60, 78, 30, '#c2410c')),
-    ],
+    [rys([1, 2, 3, 4].map((n) => WIEZA(n, 0)).join('')), rys([1, 2].map((n) => WIEZA(5 - n, n)).join('')), rys([1, 2].map((n) => WIEZA(5 - n, n)).join('') + napis('5+5', 32, 52, 28, '#c2410c'))],
     0,
-    gauss,
+    pudla,
   );
 }
 
@@ -514,10 +518,7 @@ const ZNAKI = [
     },
   ],
 ];
-const opis = (m) => {
-  const f = (v) => v.toLocaleString('pl-PL', { maximumSignificantDigits: 2 });
-  return m < 0.01 ? `${f(m * 1000)} mm` : m < 1 ? `${f(m * 100)} cm` : m < 1000 ? `${f(m)} m` : `${f(m / 1000)} km`;
-};
+const NAZWY = ['dłoń', 'dziecko', 'dom', 'wieżowiec', 'samolot', 'stacja', 'Księżyc'];
 const zerujX = (n = 0) => Object.assign(X, { n, w: n, tryb: 'kartka', sklad: 0, stop: 0 });
 const niebo = (c, W, H, w) => {
   // im wyżej, tym ciemniej: od błękitu do kosmosu
@@ -551,7 +552,7 @@ const kartkowa = () => ({
           );
         } else S.rr(W / 2 - s / 2, y - g + 1, s, g - 0.8, Math.min(2, g / 3), i % 2 ? '#fff' : '#dbe9ee');
       }
-      pisz(c, w.toLocaleString('pl-PL'), W / 2, 120, 72, K.sun);
+      if (X.n < 4) pisz(c, w, W / 2, 120, 72, K.sun); // dalej liczy się już tylko obraz
       return;
     }
     // prawdziwa skala: słup kartek obok znanych rzeczy
@@ -571,7 +572,8 @@ const kartkowa = () => ({
     });
     S.rr(W / 2 - 24, y0 - 215, 48, 215, 3, '#fff');
     for (let i = 1; i < 27; i++) S.rr(W / 2 - 24, y0 - i * 8, 48, 1.2, 0, '#9fb8c0');
-    pisz(c, opis(grub(X.n)), W / 2, 86, 40, K.sun);
+    const cel = ZNAKI.findLastIndex(([m]) => grub(X.n) >= m);
+    if (cel >= 0) pisz(c, NAZWY[cel], W / 2, 74, 42, K.sun);
     S.el(W / 2, 362, 22, 22, K.ink);
     pisz(c, X.n, W / 2, 363, 24, K.sun);
   },
@@ -656,12 +658,21 @@ async function ksiezyc(L, w) {
   await say('l_3');
   const b = await zaklad(
     'l_4',
-    [42, '1000', '1 000 000'].map((n) => rys(napis(n, 60, 55, n === 42 ? 40 : n.length > 5 ? 22 : 32))),
-    ['42', '1000', 'milion'],
-    0,
+    [
+      WYS[2],
+      rys(
+        '<path d="M16 50q38-14 84-8 8 3 0 7-46 8-84 1z" fill="#fff" stroke="#0b2b36" stroke-width="3"/><path d="M50 48 34 74h12l26-25zM20 48 12 28h9l13 17z" fill="#ef4444" stroke="#0b2b36" stroke-width="2.5"/>',
+      ),
+      rys(
+        '<rect width="120" height="90" rx="10" fill="#101626"/><circle cx="60" cy="45" r="30" fill="#e5e7eb"/><circle cx="50" cy="36" r="7" fill="#b7bec8"/><circle cx="72" cy="50" r="5" fill="#b7bec8"/><circle cx="55" cy="60" r="4" fill="#b7bec8"/>',
+      ),
+    ],
+    ['Do dachu', 'Do samolotu', 'Do Księżyca'],
+    2,
   );
   // sam składa; kto trafił, dowie się dopiero na Księżycu
   przyciski(`<button class="btn ow" data-v="z">${rys(papier(16, 60, 88) + str('M96 48Q60 0 26 44m0-16v16h16'))}Złóż!</button>`);
+  L.palec('z');
   cel('l_5');
   klik(() => {
     if (X.n < 42) {
@@ -677,6 +688,7 @@ async function ksiezyc(L, w) {
   await say('l_ok');
   mina();
   await werdykt(b);
+  await say('l_jak');
   await koniec(
     'l_zas',
     'l_zyc',

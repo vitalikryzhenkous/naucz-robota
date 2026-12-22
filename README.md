@@ -7,6 +7,7 @@ Gra głosowa po polsku dla dziecka około 8 lat o tym, jak działa AI. Robot naz
 - `alebob.js` — twarz: wzrok za palcem lub myszką, miny, żarty. W pomiarze wyłączone.
 - `lab.js` — półka doświadczeń (`NAUKI`), wspólne narzędzia i trzy pierwsze lekcje. Adres: `#lab-1` to półka fizyki, `#lab-1-3` jej trzecie doświadczenie.
 - `fizyka.js`, `chemia.js`, `matma.js` — po trzy doświadczenia: scena na płótnie i przebieg. Nowe doświadczenie to wpis `{ id, nazwa, poziom, obraz, graj }`.
+- `historie.js` — krótka zabawna historia przed każdym doświadczeniem (rysunek i kolejność kwestii `x_…`). Legendy mówią o sobie „podobno” albo „legenda”.
 - `rysunki.js` — małe rysunki SVG do odpowiedzi i kafelków.
 - `sceny.js` — rysunek i rachunek ruchu na płótnie. To model, nie nagranie doświadczenia.
 - `sfx.js` — dźwięki z Web Audio.

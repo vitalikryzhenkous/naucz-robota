@@ -56,13 +56,11 @@ const SY = 118,
   SW = 138;
 const nalej = (cieple, xs) => {
   F.sz = cieple.map((t, i) => ({ x: xs[i], t, farby: [], krople: [], cz: Array.from({ length: 34 }, () => ({ x: rnd(-56, 56), y: rnd(30, SH - 18), a: rnd(0, 6), v: 1 })), pelne: 0, para: 0 }));
-  F.czas = 0;
 };
 const kap = (s, k) => {
   s.krople.push({ k, y: SY - 70, v: 0 });
 };
 const krokF = (dt) => {
-  if (F.limit && F.sz[0].farby.length) F.czas += dt;
   for (const s of F.sz) {
     for (const k of s.krople) {
       k.v += 900 * dt;
@@ -147,13 +145,6 @@ const kolorowa = () => ({
       const x = W / 2 + 142;
       S.el(x, 176, 40, 40, '#fdfcf7');
       S.el(x, 176, 32, 32, rgb(F.cel));
-      if (F.limit) {
-        c.strokeStyle = F.czas > 7 ? '#ef4444' : K.mi;
-        c.lineWidth = 9;
-        c.beginPath();
-        c.arc(x, 176, 48, -PI / 2, -PI / 2 + 2 * PI * clamp(1 - F.czas / F.limit, 0, 1));
-        c.stroke();
-      }
     }
   },
   oko: () => [S.szer() / 2 + F.sz[0].x, 200],
@@ -188,8 +179,8 @@ const herbata = () => {
   };
 };
 async function kolory(L, w) {
-  const { say, sleep, mina, pasek, cel, zaklad, werdykt, przyciski, koniec, klik, akc } = L;
-  Object.assign(F, { cel: null, limit: 0, czas: 0 });
+  const { say, sleep, mina, pasek, cel, zaklad, werdykt, przyciski, koniec, klik, kroki, krok, palec, akc } = L;
+  F.cel = null;
   nalej([0.6], [0]);
   S.scena(kolorowa());
   await sleep(500);
@@ -206,49 +197,92 @@ async function kolory(L, w) {
   await S.kiedy(() => F.sz[1].gotowe);
   await werdykt(traf);
   await say('k_2');
-  // misje: kolor na zamówienie
-  const misje = [
-    ['k_3', 'niebieski+zolty', 0],
-    ['k_4', 'czerwony+zolty', 10],
-  ];
-  let cieplo = 0.2;
-  for (let n = 0; n < 2; n++) {
-    pasek(0.45 + n * 0.2);
-    const [id, mix, limit] = misje[n];
-    Object.assign(F, { cel: MIX[mix], limit });
-    for (;;) {
-      nalej([cieplo], [-40]);
-      przyciski(
-        `${['zolty', 'niebieski', 'czerwony'].map((k) => `<button class="btn" data-v="${k}" aria-label="${{ zolty: 'żółty', niebieski: 'niebieski', czerwony: 'czerwony' }[k]}"><svg viewBox="3 2 18 20">${kropla(12, 3, rgb(FARBA[k]))}</svg></button>`).join('')}<label class="suwak"><svg viewBox="0 0 34 34">${sniezka(17, 17)}</svg><input type="range" min="0" max="1" step="0.05" value="${cieplo}" aria-label="ciepło"><svg viewBox="0 0 34 34">${plomien(17, 2)}</svg></label>`,
-      );
-      akc.querySelector('input').oninput = (e) => {
-        cieplo = F.sz[0].t = +e.target.value;
-      };
-      klik((v) => kap(F.sz[0], v));
-      cel(id);
-      let zimno = 0;
-      const t0 = performance.now();
-      await S.kiedy(() => {
-        const s = F.sz[0];
-        if (!limit && !zimno && s.farby.length > 1 && performance.now() - t0 > 14000 && s.t < 0.6) {
-          zimno = 1;
-          say('k_wolno');
-        }
-        return (s.gotowe && s.farby.length > 1) || s.farby.length > 2 || (limit && F.czas > limit);
-      });
-      klik(null);
-      const s = F.sz[0];
-      if (s.gotowe && [...s.farby].sort().join('+') === mix) break;
-      D.niewiem();
-      if (limit && F.czas > limit) await say('k_wolno');
-      else await sleep(900);
-    }
-    F.limit = 0;
+  // Kolor na zamówienie. Pierwszy raz krok po kroku, potem dziecko samo wybiera krople.
+  const ZIEL = 'niebieski+zolty',
+    POM = 'czerwony+zolty';
+  const NAZWA = { zolty: 'żółty', niebieski: 'niebieski', czerwony: 'czerwony' };
+  const KR = (k) => rys(szklo(42, '#d8f0f5', 24) + kropla(60, 2, k));
+  let cieplo = 0.1;
+  const panel = () => {
+    przyciski(
+      `${Object.keys(NAZWA)
+        .map((k) => `<button class="btn" data-v="${k}" aria-label="${NAZWA[k]}"><svg viewBox="3 2 18 20">${kropla(12, 3, rgb(FARBA[k]))}</svg></button>`)
+        .join(
+          '',
+        )}<label class="suwak"><svg viewBox="0 0 34 34">${sniezka(17, 17)}</svg><input type="range" min="0" max="1" step="0.05" value="${cieplo}" aria-label="ciepło"><svg viewBox="0 0 34 34">${plomien(17, 2)}</svg></label>`,
+    );
+    akc.querySelector('input').oninput = (e) => {
+      cieplo = F.sz[0].t = +e.target.value;
+      if (cieplo > 0.7) ogien(false);
+    };
+  };
+  const ogien = (v) => akc.querySelector('.suwak')?.classList.toggle('tu', v);
+  // działa tylko to, co teraz potrzebne
+  const tylko = (...co) => {
+    akc.querySelectorAll('[data-v]').forEach((b) => {
+      b.disabled = !co.includes(b.dataset.v);
+    });
+  };
+  const s0 = () => F.sz[0];
+  const brawo = async () => {
+    klik(null);
+    kroki(null);
     S.konfetti();
     mina('happy');
     await say('k_tak');
     mina();
+  };
+  // zielona: palec prowadzi
+  pasek(0.45);
+  F.cel = MIX[ZIEL];
+  nalej([cieplo], [-40]);
+  panel();
+  kroki([KR(rgb(FARBA.zolty)), KR(rgb(FARBA.niebieski)), rys(szklo(42, '#40be5a', 2) + plomien(60, 62))]);
+  const kolej = ['zolty', 'niebieski'];
+  klik((v) => {
+    if (v === kolej[s0().farby.length] && !s0().krople.length) kap(s0(), v);
+  });
+  for (let i = 0; i < 2; i++) {
+    krok(i);
+    tylko(kolej[i]);
+    palec(kolej[i]);
+    cel(i ? 'k_3b' : 'k_3');
+    await S.kiedy(() => s0().farby.length > i);
+    palec(null);
   }
+  krok(2);
+  tylko();
+  ogien(true);
+  cel('k_3c');
+  await S.kiedy(() => s0().gotowe);
+  await brawo();
+  // pomarańczowa: dziecko wybiera krople samo
+  pasek(0.65);
+  F.cel = MIX[POM];
+  for (;;) {
+    cieplo = 0.1;
+    nalej([cieplo], [-40]);
+    panel();
+    kroki([KR('#b8c6cc'), KR('#b8c6cc'), rys(szklo(42, '#ff8c28', 2) + plomien(60, 62))]);
+    klik((v) => {
+      const s = s0(),
+        ile = new Set([...s.farby, ...s.krople.map((q) => q.k)]);
+      if (ile.size < 2 && !ile.has(v)) kap(s, v);
+    });
+    cel('k_4');
+    await S.kiedy(() => {
+      krok(s0().farby.length);
+      return s0().farby.length > 1;
+    });
+    tylko();
+    ogien(cieplo < 0.7);
+    await S.kiedy(() => s0().gotowe);
+    if ([...s0().farby].sort().join('+') === POM) break;
+    klik(null);
+    D.niewiem();
+    await say('k_zle');
+  }
+  await brawo();
   F.cel = null;
   await koniec(
     'c_zas',
@@ -288,7 +322,7 @@ const krokZ = (dt) => {
     else {
       // kwas spotyka sodę: powstają bąbelki gazu
       if ((p.co === 'cytryna' && s.n < 0) || (p.co === 'soda' && s.n > 0)) s.b = 1.6;
-      s.n = clamp(s.n + (p.co === 'cytryna' ? 1 : -1), -3, 3);
+      s.n = clamp(s.n + (p.co === 'cytryna' ? 1 : -1), Z.cel === null ? -3 : -2, Z.cel === null ? 3 : 2);
     }
   }
   Z.sp = Z.sp.filter((p) => !p.ok);
@@ -317,6 +351,110 @@ const lyzka = (x, y) => {
   S.el(x, y, 23, 12, '#8fa3ab');
   S.el(x, y - 5, 20, 11, '#fff');
 };
+const gwiazda = (c, x, y, r) => {
+  c.fillStyle = K.sun;
+  c.strokeStyle = K.ink;
+  c.lineWidth = 2;
+  c.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const a = -PI / 2 + (i * PI) / 5,
+      q = i % 2 ? r * 0.45 : r;
+    c.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q);
+  }
+  c.closePath();
+  c.fill();
+  c.stroke();
+};
+/* Zajrzyjmy do środka: barwnik łapie kulkę i zmienia kształt, soda kulki zabiera. */
+const wSrodku = (E) => {
+  const B = [-125, 0, 125].map((x, i) => ({ x, y: 240 + (i % 2) * 34, r: 0, n: 0, k: [128, 76, 178] }));
+  const kulki = B.map((b, i) => ({ x: b.x * 0.35, y: 60, op: 0.3 + i * 0.35 }));
+  let tlo = [128, 76, 178],
+    faza = 0,
+    t = 0;
+  const twarz = (c, x, y, usm) => {
+    for (const o of [-1, 1]) {
+      S.el(x + o * 13, y - 6, 7, 8, '#fff');
+      S.el(x + o * 13, y - 4, 3.5, 4.5, K.ink);
+    }
+    c.strokeStyle = K.ink;
+    c.lineWidth = 3;
+    c.lineCap = 'round';
+    c.beginPath();
+    if (usm) c.arc(x, y + 6, 8, 0.2, PI - 0.2);
+    else c.arc(x, y + 14, 6, PI + 0.4, -0.4);
+    c.stroke();
+  };
+  return {
+    r: (dt, c, W, H) => {
+      if (faza !== E.faza) {
+        faza = E.faza;
+        t = 0;
+      }
+      t += dt;
+      const e = Math.min(1, dt * 4),
+        ma = faza === 2 && t > 1,
+        bez = faza === 3 && t > 2;
+      tlo = ku(tlo, sokKol(bez ? -1 : ma || faza === 3 ? 1 : 0), e * 0.5);
+      S.wiel(rgb(ku(tlo, [255, 255, 255], 0.62)), [0, 0], [W, 0], [W, H], [0, H]);
+      for (let i = 0; i < 16; i++) S.el((i * 137 + Math.sin(performance.now() / 1400 + i) * 20) % W, (i * 71) % H, 18 + (i % 3) * 9, 18 + (i % 3) * 9, '#ffffff33');
+      if (faza < 3) cytryna(c, W / 2, 44, 40);
+      c.save();
+      c.translate(W / 2, 225);
+      if (W > 450) c.scale(1.2, 1.2);
+      c.translate(-W / 2, -225);
+      B.forEach((b, i) => {
+        const x = W / 2 + b.x,
+          y = b.y + Math.sin(performance.now() / 500 + i * 2) * 6,
+          q = kulki[i],
+          zlapal = faza > 1 && !(faza === 3 && t > 1 + i * 0.35);
+        b.k = ku(b.k, sokKol(faza === 3 && t > 1.2 + i * 0.35 ? -1 : faza > 1 && t > 0.5 + i * 0.3 - (faza === 3 ? 9 : 0) ? 1 : 0), e);
+        const okragly = clamp((b.k[0] - 128) / 90, 0, 1); // z kulką okrągły, bez kulki kanciasty
+        // ręce: z kulką w górze, bez kulki szeroko
+        c.strokeStyle = rgb(b.k);
+        c.lineWidth = 9;
+        c.lineCap = 'round';
+        for (const o of [-1, 1]) {
+          c.beginPath();
+          c.moveTo(x + o * 30, y);
+          c.quadraticCurveTo(x + o * 52, y - 14, x + o * (zlapal ? 16 : 50), y - (zlapal ? 50 : 36));
+          c.stroke();
+        }
+        S.rr(x - 38, y - 34, 76, 68, 14 + 20 * okragly, rgb(b.k));
+        twarz(c, x, y, zlapal || faza === 3);
+        // soda przychodzi po kulkę
+        if (faza === 3) {
+          const w = clamp((t - i * 0.35) * 1.1, 0, 1),
+            u = clamp((t - 1.5 - i * 0.35) * 0.9, 0, 1),
+            sy = -40 + w * (y - 98 + 40) - u * 30;
+          q.x = b.x;
+          q.y = t > 1 + i * 0.35 ? sy : y - 62;
+          S.rr(x - 26, sy - 24, 52, 48, 9, '#fff');
+          S.rr(x - 26, sy + 14, 52, 10, 5, '#c6d5da');
+          if (t <= 1 + i * 0.35) {
+            for (const o of [-1, 1]) S.el(x + o * 10, sy - 6, 4, 5, K.ink);
+            S.el(x, sy + 8, 9, 6, K.ink);
+          } else for (const o of [-1, 1]) S.el(x + o * 16, sy - 12, 3, 3.5, K.ink);
+        } else if (faza > 1) {
+          q.x += (b.x - q.x) * e * 1.6;
+          q.y += (y - 62 - q.y) * e * 1.6;
+        } else if (faza && t > q.op) {
+          q.x += (b.x * 0.55 + Math.sin(performance.now() / 400 + i * 3) * 12 - q.x) * e * 0.5;
+          q.y += (138 + Math.cos(performance.now() / 500 + i * 2) * 8 - q.y) * e * 0.5;
+        }
+        if (faza > 1 || (faza && t > q.op)) {
+          const qx = W / 2 + q.x;
+          S.el(qx, q.y, 15, 15, '#fff');
+          S.el(qx, q.y, 12.5, 12.5, K.sun);
+          S.el(qx - 4, q.y - 4, 3.5, 3.5, '#fff');
+        }
+      });
+      c.restore();
+    },
+    oko: () => [W0(), 200],
+  };
+};
+const W0 = () => S.szer() / 2;
 const kapusciana = (tryb) => ({
   r: (dt, c, W, H) => {
     if (tryb === 'basen')
@@ -354,10 +492,21 @@ const kapusciana = (tryb) => ({
       } else kapka(x, p.y, '#804cb2', 14);
     }
     if (Z.cel !== null) {
-      const x = W / 2 + 128;
-      S.el(x, 210, 40, 40, '#fdfcf7');
-      S.el(x, 210, 32, 32, rgb(sokKol(Z.cel)));
-      S.strz(x - 50, 210, -30, 0, '#fdfcf7');
+      // drabinka kolorów: cytryna ciągnie w lewo, soda w prawo
+      const px = (n) => W / 2 - n * 54,
+        y = 340;
+      Z.m += (Z.sz[0].n - Z.m) * Math.min(1, dt * 8);
+      S.rr(W / 2 - 194, y - 30, 388, 60, 30, '#0b2b36cc');
+      for (let n = -2; n < 3; n++) S.el(px(n), y, 20, 20, rgb(sokKol(n)));
+      c.strokeStyle = '#fff';
+      c.lineWidth = 5;
+      c.beginPath();
+      c.arc(px(Z.m), y, 24, 0, 7);
+      c.stroke();
+      gwiazda(c, px(Z.cel), y, 13 + Math.sin(performance.now() / 220) * 2);
+      cytryna(c, W / 2 - 166, y, 15);
+      S.el(W / 2 + 166, y + 4, 17, 9, '#8fa3ab');
+      S.el(W / 2 + 166, y, 14, 8, '#fff');
     }
   },
   oko: () => [S.szer() / 2 + (Z.sz[Z.sp[0]?.i ?? 0]?.x || 0), 200],
@@ -379,7 +528,7 @@ const CYT =
 const SOD =
   '<path d="M16 13h17" stroke="#8fa3ab" stroke-width="4" stroke-linecap="round"/><ellipse cx="11" cy="15" rx="10" ry="6" fill="#8fa3ab"/><ellipse cx="11" cy="12" rx="8" ry="6" fill="#fff" stroke="#8fa3ab"/>';
 async function kapusta(L, w) {
-  const { say, sleep, mina, pasek, cel, zaklad, werdykt, przyciski, koniec, klik } = L;
+  const { say, sleep, mina, pasek, cel, zaklad, werdykt, przyciski, koniec, klik, kroki, krok, palec } = L;
   Object.assign(Z, { nr: 0, cel: null, tap: null });
   naczynia([0, 0], 1);
   S.scena(kapusciana());
@@ -394,8 +543,19 @@ async function kapusta(L, w) {
   dodaj(1, 'soda');
   await t;
   await sleep(700);
+  pasek(0.12);
+  const E = { faza: 0 };
+  S.scena(wSrodku(E));
+  for (const [n, id] of ['h_jak1', 'h_jak2', 'h_jak3'].entries()) {
+    const f = n + 1;
+    E.faza = f;
+    D[f < 3 ? 'plum' : 'mniam']();
+    await Promise.all([say(id), sleep(f < 3 ? 2400 : 3400)]);
+    await sleep(300);
+  }
   pasek(0.2);
   naczynia([1], 1);
+  S.scena(kapusciana());
   const traf = await zaklad('h_q', [rys(szklo(42, '#e258a4', 16)), rys(szklo(42, '#804cb2', 16)), rys(szklo(42, '#1c9a4a', 16))], ['Zostanie różowy', 'Wróci fioletowy', 'Będzie zielony'], 1);
   przyciski('');
   dodaj(0, 'soda');
@@ -427,10 +587,15 @@ async function kapusta(L, w) {
   przyciski(
     ns.map((_, i) => `<button class="btn go nr" data-v="${i}" aria-label="Wlej sok do szklanki ${i + 1}"><svg viewBox="3 2 18 20">${kropla(12, 3, '#804cb2')}</svg>${i + 1}</button>`).join(''),
   );
+  kroki([rys(szklo(42, '#d8f0f5', 24) + kropla(60, 2, '#804cb2')), rys(szklo(20, '#e258a4', 20) + `<g transform="translate(70 34)">${CYT}</g>`)]);
   klik((v) => lej(+v));
   cel('h_4');
-  await S.kiedy(() => trop);
+  await S.kiedy(() => {
+    krok(Z.sz.some((s) => s.sok) ? 1 : 0);
+    return trop;
+  });
   klik(null);
+  kroki(null);
   Z.tap = null;
   S.konfetti();
   mina('happy');
@@ -446,17 +611,20 @@ async function kapusta(L, w) {
   for (let n = 0; n < 3; n++) {
     pasek(0.55 + n * 0.09);
     naczynia([cele[n][0]], 1);
-    Z.sz[0].x = -40;
     Z.cel = cele[n][1];
+    Z.m = cele[n][0];
     przyciski(`<button class="btn" data-v="cytryna"><svg viewBox="0 0 34 30">${CYT}</svg>Cytryna</button><button class="btn" data-v="soda"><svg viewBox="0 0 34 30">${SOD}</svg>Soda</button>`);
     klik((v) => {
       if (Z.sp.length < 2) dodaj(0, v);
     });
-    if (!n) cel('h_5');
+    if (!n) {
+      cel('h_5');
+      palec('cytryna');
+    }
     await S.kiedy(() => !Z.sp.length && Z.sz[0].n === Z.cel && Math.abs(Z.sz[0].k[0] - sokKol(Z.cel)[0]) + Math.abs(Z.sz[0].k[2] - sokKol(Z.cel)[2]) < 12);
     klik(null);
     D.dobrze();
-    S.iskry(S.szer() / 2 - 40, 200, 26, [rgb(sokKol(Z.cel)), '#fff']);
+    S.iskry(S.szer() / 2, 200, 26, [rgb(sokKol(Z.cel)), '#fff']);
     await sleep(700);
   }
   S.konfetti();
@@ -483,33 +651,33 @@ async function kapusta(L, w) {
 /* ===== Soda i ocet: gaz robi się z pary ===== */
 const G = { so: [], oc: [] };
 const BX = () => S.szer() / 2;
-const wsad = (s, o, wButelce = 0) => {
-  G.so = Array.from({ length: s }, (_, i) => ({ w: i < wButelce ? 1 : 0, x: 0, y: 0, n: 0 }));
+const wsad = (s, o) => {
+  G.so = Array.from({ length: s }, () => ({ w: 0, x: 0, y: 0, n: 0 }));
   G.oc = Array.from({ length: o }, () => ({ w: 0, x: 0, y: 0, n: 0 }));
-  Object.assign(G, { gaz: 0, r: 0, faza: 0, t: 0, nr: 0 });
+  Object.assign(G, { gaz: 0, r: 0, faza: 0, t: 0 });
 };
+const PX = (znak) => -138 + znak * 29; // miejsce sody i octu w parze
+const PY = (i) => 302 - i * 50;
 const rBal = (n) => (n <= 0 ? 0 : 27 * Math.cbrt(n));
 const krokG = (dt) => {
   G.t += dt;
+  // na stole rzędami: soda i ocet obok siebie, od razu widać, komu brakuje pary
   const uklad = (t, znak) =>
     t.forEach((q, i) => {
       let x, y;
-      if (q.w === 2) {
-        x = 0;
-        y = 130;
-      } else if (q.w) {
+      if (q.w) {
         x = znak * (13 + (i % 2) * 17);
         y = 314 - Math.floor(i / 2) * 19;
       } else {
-        x = znak * (118 + (i % 2) * 34);
-        y = 302 - Math.floor(i / 2) * 34;
+        x = PX(znak);
+        y = PY(i);
       }
       if (!q.n) {
         q.n = 1;
         q.x = x;
-        q.y = q.w ? y : 60;
+        q.y = q.w ? y : 40;
       }
-      const e = Math.min(1, dt * (q.w === 2 ? 5 : 8));
+      const e = Math.min(1, dt * 8);
       q.x += (x - q.x) * e;
       q.y += (y - q.y) * e;
     });
@@ -564,6 +732,25 @@ const butelka = () => ({
         S.el(x + Math.cos(a) * d - 3, yb + Math.sin(a) * d - 3, 3, 3, '#fff');
       }
     } else S.rr(x - 9, 158, 18, 18, 7, '#ef4444');
+    // puste miejsca w parach: czego jeszcze brakuje
+    if (!G.faza) {
+      const rzedy = Math.max(G.so.length, G.oc.length, G.miejsca || 0);
+      for (let i = 0; i < rzedy; i++) {
+        S.rr(x + PX(0) - 58, PY(i) - 23, 116, 46, 23, G.so[i] && G.oc[i] ? '#5df2a055' : '#0b2b3655');
+        c.strokeStyle = '#fff';
+        c.lineWidth = 2.5;
+        c.setLineDash([5, 4]);
+        c.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 250);
+        c.beginPath();
+        if (!G.so[i]) c.roundRect(x + PX(-1) - 14, PY(i) - 14, 28, 28, 6);
+        c.stroke();
+        c.beginPath();
+        if (!G.oc[i]) c.arc(x + PX(1), PY(i), 14, 0, 7);
+        c.stroke();
+        c.setLineDash([]);
+        c.globalAlpha = 1;
+      }
+    }
     // butelka
     S.el(x + 6, 330, 62, 10, '#7a3d1c66');
     const ksztalt = () => {
@@ -583,11 +770,13 @@ const butelka = () => ({
     ksztalt();
     c.fillStyle = '#d8f0f544';
     c.fill();
+    // na stole duże, w butelce mniejsze
     for (const q of G.so) {
-      S.rr(x + q.x - 9, q.y - 9, 18, 18, 4, '#fff');
-      S.rr(x + q.x - 9, q.y + 4, 18, 5, 3, '#c6d5da');
+      const r = q.w ? 9 : 14;
+      S.rr(x + q.x - r, q.y - r, r * 2, r * 2, r * 0.45, '#fff');
+      S.rr(x + q.x - r, q.y + r * 0.45, r * 2, r * 0.55, 3, '#c6d5da');
     }
-    for (const q of G.oc) kapka(x + q.x, q.y, K.sun, 9);
+    for (const q of G.oc) kapka(x + q.x, q.y + (q.w ? 0 : 4), K.sun, q.w ? 9 : 13);
     if (G.faza >= 2 && G.so.length && G.oc.length) for (let i = 0; i < 8; i++) S.el(x + Math.sin(i * 5) * 36, 318 - ((performance.now() / 6 + i * 31) % 90), 4, 4, '#ffffffcc');
     ksztalt();
     c.strokeStyle = '#effbfd';
@@ -609,6 +798,71 @@ const butelka = () => ({
   },
   oko: () => [BX(), G.r > 5 ? 120 : 290],
 });
+/* Zajrzyjmy do środka: te same klocki łączą się inaczej, a biały odlatuje jako gaz. */
+const przegrupuj = (E) => {
+  const P = [-120, 0, 120];
+  let faza = 0,
+    t = 0,
+    wyp = 0;
+  const klocek = (c, x, y, k, oczy) => {
+    S.rr(x - 21, y - 21, 42, 42, 9, k);
+    S.rr(x - 15, y - 16, 16, 6, 3, '#ffffff88');
+    if (!oczy) return;
+    for (const o of [-1, 1]) S.el(x + o * 8, y - 1, 4, 5, K.ink);
+    c.strokeStyle = K.ink;
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.arc(x, y + 5, 6, 0.2, PI - 0.2);
+    c.stroke();
+  };
+  return {
+    r: (dt, c, W, H) => {
+      if (faza !== E.faza) {
+        faza = E.faza;
+        t = 0;
+      }
+      t += dt;
+      S.wiel(S.gr(0, 0, 0, H, '#ffe9ec', '#d8f0f5'), [0, 0], [W, 0], [W, H], [0, H]);
+      const razem = faza > 1 ? 1 : clamp((t - 0.5) * 0.9, 0, 1),
+        nowe = faza > 1 ? 1 : clamp((t - 2) * 1.1, 0, 1),
+        lot = faza > 1 ? clamp(t * 0.7, 0, 1) : 0;
+      wyp += ((faza > 1 && t > 1.2 ? 1 : 0) - wyp) * Math.min(1, dt * 2);
+      // skórka balonu: gaz wypycha ją w górę
+      const g = 112 - 70 * wyp;
+      c.fillStyle = '#ef4444';
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(W, 0);
+      c.lineTo(W, 116);
+      c.quadraticCurveTo(W / 2, g - (116 - g), 0, 116);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = '#b91c1c';
+      c.lineWidth = 6;
+      c.beginPath();
+      c.moveTo(0, 116);
+      c.quadraticCurveTo(W / 2, g - (116 - g), W, 116);
+      c.stroke();
+      P.forEach((p, i) => {
+        const x = W / 2 + p,
+          y = 292,
+          d = 46 * (1 - razem),
+          drz = razem === 1 && nowe < 1 ? Math.sin(t * 40 + i) * 3 : 0,
+          m = performance.now() / 260 + i * 2.1;
+        // soda: niebieski z białym, ocet: żółty z pomarańczowym
+        klocek(c, x - 23 + drz, y - 22 - d, '#7fb8f5');
+        klocek(c, x - 23 + 23 * nowe - drz, y + 22 + d - 0, K.sun);
+        klocek(c, x + 23 + drz, y + 22 + d - 44 * nowe, K.or);
+        const gx = x + 23 + Math.sin(m) * 26 * lot,
+          gy = y - 22 - d - 56 * nowe - lot * (y - 78 - 150 + Math.abs(Math.cos(m)) * 34 * wyp + 26 * wyp);
+        if (lot) S.el(gx, gy, 32, 32, '#ffffff99');
+        klocek(c, gx, gy, '#fff', nowe > 0.6);
+      });
+      if (wyp > 0.3) for (const p of [-90, 0, 90]) S.strz(W / 2 + p, 96, 0, -30, '#fff');
+    },
+    oko: () => [BX(), faza > 1 ? 110 : 280],
+  };
+};
 const reakcja = async () => {
   Object.assign(G, { faza: 1, t: 0 });
   await S.kiedy(() => G.faza === 3);
@@ -647,8 +901,8 @@ const ciasto = () => {
 };
 const BO = (r, n) => rys(butla(52, 42) + (r ? balon(60, 34 - r * 0.4, r) : '<rect x="55" y="34" width="10" height="9" rx="3" fill="#ef4444"/>') + (n || ''));
 async function balonGaz(L, w) {
-  const { say, sleep, mina, pasek, cel, zaklad, werdykt, przyciski, koniec, wybor } = L;
-  G.cel = 0;
+  const { say, sleep, mina, pasek, cel, zaklad, werdykt, przyciski, koniec, wybor, kroki, krok, palec } = L;
+  Object.assign(G, { cel: 0, miejsca: 0 });
   wsad(1, 1);
   S.scena(butelka());
   const t = say('s_1');
@@ -656,28 +910,50 @@ async function balonGaz(L, w) {
   await reakcja();
   await t;
   await sleep(700);
+  pasek(0.12);
+  const E = { faza: 0 };
+  S.scena(przegrupuj(E));
+  for (const [n, id] of ['s_jak1', 's_jak2'].entries()) {
+    const f = n + 1;
+    E.faza = f;
+    D[f < 2 ? 'szur' : 'mniam']();
+    await Promise.all([say(id), sleep(3600)]);
+    await sleep(300);
+  }
   pasek(0.2);
   wsad(2, 1);
+  S.scena(butelka());
   const traf = await zaklad('s_q', [BO(0), BO(13), BO(21)], ['Nie urośnie', 'Taki sam', 'Większy'], 1);
   przyciski('');
   await reakcja();
   await werdykt(traf);
   await say('s_2');
+  const PARA = `<g transform="translate(16 32)">${SOD}</g>`;
+  // najpierw miejsca na pary widać od razu, potem jedna soda szuka pary sama
   for (const [n, id, ile, juz] of [
-    [0, 's_3', 3, 0],
-    [1, 's_4', 4, 1],
+    [0, 's_3', 2, 0],
+    [1, 's_4', 3, 1],
   ]) {
     pasek(0.45 + n * 0.2);
     G.cel = ile;
+    G.miejsca = n ? 0 : ile;
     for (;;) {
-      wsad(juz, 0, juz);
+      wsad(juz, 0);
       const guz = () => {
         const s = G.so.length,
           o = G.oc.length;
         przyciski(
-          `<button class="btn" data-v="s" ${s > 5 ? 'disabled' : ''}><svg viewBox="0 0 34 30">${SOD}</svg>Soda</button><button class="btn" data-v="o" ${o > 5 ? 'disabled' : ''}><svg viewBox="3 2 18 20">${kropla(12, 3, K.sun)}</svg>Ocet</button><button class="btn go" data-v="c" aria-label="Zabierz" ${s + o > juz ? '' : 'disabled'}><img src="img/counterclockwise-arrows-button.svg" alt=""></button><button class="btn ow" data-v="m" ${s && o ? '' : 'disabled'}>Połącz!</button>`,
+          `<button class="btn" data-v="s" ${s > 3 ? 'disabled' : ''}><svg viewBox="0 0 34 30">${SOD}</svg>Soda</button><button class="btn" data-v="o" ${o > 3 ? 'disabled' : ''}><svg viewBox="3 2 18 20">${kropla(12, 3, K.sun)}</svg>Ocet</button><button class="btn go" data-v="c" aria-label="Zabierz" ${s + o > juz ? '' : 'disabled'}><img src="img/counterclockwise-arrows-button.svg" alt=""></button><button class="btn ow" data-v="m" ${s && o ? '' : 'disabled'}>Połącz!</button>`,
         );
+        const pelno = s >= ile && o >= ile;
+        krok(pelno ? 1 : 0);
+        if (!n) palec(pelno ? 'm' : s <= o ? 's' : 'o');
       };
+      kroki([
+        rys(PARA + kropla(86, 34, K.sun)),
+        rys(butla(52, 42) + kropla(74, 10, K.sun) + '<rect x="38" y="14" width="16" height="16" rx="4" fill="#fff" stroke="#8fa3ab" stroke-width="3"/>'),
+        BO(20),
+      ]);
       cel(id);
       for (;;) {
         guz();
@@ -685,9 +961,10 @@ async function balonGaz(L, w) {
         if (v === 'm') break;
         if (v === 's') G.so.push({ w: 0, n: 0 });
         if (v === 'o') G.oc.push({ w: 0, n: 0 });
-        if (v === 'c') wsad(juz, 0, juz);
+        if (v === 'c') wsad(juz, 0);
       }
       przyciski('');
+      krok(2);
       await reakcja();
       await sleep(500);
       const reszta = G.so.length + G.oc.length;
@@ -697,6 +974,7 @@ async function balonGaz(L, w) {
       await say(reszta ? 's_reszta' : G.gaz < ile ? 's_malo' : 's_duzo');
       mina();
     }
+    kroki(null);
     S.konfetti();
     mina(n ? 'szok tanczy' : 'happy');
     await say('s_tak');

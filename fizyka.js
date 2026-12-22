@@ -1,7 +1,7 @@
 // Fizyka: kartka i książka, dwa jajka, balon-rakieta. Rysunek, ruch i przebieg każdego doświadczenia.
 import * as S from './sceny.js';
 import { sfx as D } from './sfx.js';
-import { rys, str, jajo, rakieta, ksiazka, papier } from './rysunki.js';
+import { rys, str, napis, jajo, rakieta, ksiazka, papier } from './rysunki.js';
 const { K, rnd, clamp } = S;
 const PI = Math.PI;
 
@@ -349,6 +349,7 @@ async function kartka(L, w) {
   mina('szok tanczy');
   await say('p_5ok');
   mina();
+  await say('p_5hist');
   await koniec('f_zas', 'p_zyc', [rys(ksiazka(8, 40) + papier(68, 42)), rys(ksiazka(37, 40) + papier(40, 32)), rys(ksiazka(37, 72) + papier(40, 64) + str('M60 12v36m-8-8 8 8 8-8'))], 0, spadochron);
 }
 
@@ -635,10 +636,17 @@ async function dwaJajka(L, w) {
     przyciski(
       `<button class="btn ow" data-v="z">Zakręć</button><button class="btn" data-v="s">Stop i puść</button><span class="tyl">${J.ja.map((j) => `<button class="btn go nr" data-v="${j.i}" aria-label="Surowe jest jajko ${j.i + 1}">${j.i + 1}</button>`).join('')}</span>`,
     );
+    L.kroki([rys(jajo(60, 45) + krecStrz), rys(jajo(60, 52) + str('M60 4v18m-7-6 7 7 7-7', '#ef4444')), rys(jajo(34, 45) + jajo(86, 45, '#fff1df') + napis('?', 60, 58, 34))]);
+    if (nr === 1) L.palec('z');
     let dobrze = 0;
     klik(async (v) => {
-      if (v === 'z') zakrec();
-      else if (v === 's') {
+      if (v === 'z') {
+        zakrec();
+        L.krok(1);
+        if (nr === 1) L.palec('s');
+      } else if (v === 's') {
+        L.krok(2);
+        L.palec(null);
         zatrzymaj(1);
         await sleep(380);
         zatrzymaj(0);
@@ -651,6 +659,7 @@ async function dwaJajka(L, w) {
     cel(id);
     await S.kiedy(() => dobrze);
     klik(null);
+    L.kroki(null);
     J.xr = 1;
     zakrec(9);
     S.konfetti();
@@ -841,12 +850,18 @@ async function balonRakieta(L, w) {
   await S.kiedy(() => R.wyn);
   await werdykt(traf);
   await say('r_2');
+  await say('r_jak');
   // trzy cele, ostatni z ciężarkiem
   const cele = [
     [rnd(0.42, 0.52), 1],
     [rnd(0.7, 0.82), 1],
     [rnd(0.72, 0.86), 1.7],
   ];
+  L.kroki([
+    rys(rakieta(60, 46, 16) + str('M60 4v16m-7-6 7 7 7-7')),
+    rys(rakieta(76, 46, 20) + str('M36 46H10m8-8-8 8 8 8', '#ff7b3a')),
+    rys('<path d="M60 12l10 22 24 3-18 16 5 24-21-12-21 12 5-24-18-16 24-3z" fill="#ffc92e" stroke="#a8730a" stroke-width="3"/>'),
+  ]);
   for (let n = 0; n < 3; n++) {
     pasek(0.4 + n * 0.14);
     const [p, m] = cele[n];
@@ -854,6 +869,7 @@ async function balonRakieta(L, w) {
     if (n !== 1) cel(n ? 'r_4' : 'r_3');
     for (;;) {
       naStart();
+      L.krok(0);
       przyciski(
         `<button class="btn ow trz"><svg viewBox="0 0 34 30"><path d="M17 3v14M9 3h16M11 17h12v10H11z" fill="none" stroke="#0b2b36" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/></svg>Pompuj</button>`,
       );
@@ -865,14 +881,17 @@ async function balonRakieta(L, w) {
         odpal,
       );
       await S.kiedy(() => R.lot);
+      L.krok(1);
       akc.querySelector('.trz').disabled = true;
       await S.kiedy(() => R.wyn);
       const d = (R.x - R.cel) * skala();
       R.slad = [...R.slad.slice(-2), [R.x, R.start]];
       if (Math.abs(d) < 32) break;
+      L.krok(0);
       sfx.niewiem();
       await say(d < 0 ? 'r_malo' : 'r_duzo');
     }
+    L.krok(2);
     S.iskry(L0 + R.cel * skala(), 150, 30);
     sfx.dobrze();
     if (n === 1) await sleep(700);

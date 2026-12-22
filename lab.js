@@ -4,6 +4,7 @@ import { rys, szkl, mon, kar, str, bus, ekr, kost, wodaz, wag } from './rysunki.
 import { FIZYKA } from './fizyka.js';
 import { CHEMIA } from './chemia.js';
 import { MATMA } from './matma.js';
+import { HISTORIE, opowiesc } from './historie.js';
 
 
 const MONETA = [rys(szkl(20, 40) + kar(58, 22) + mon(84, 17) + str('M92 44h18m-7-7 7 7-7 7')), rys(szkl(40, 38) + mon(60, 70) + str('M60 12v36m-8-8 8 8 8-8')), rys(szkl(40, 40) + mon(60, 24) + str('M40 24h-7M80 24h7'))];
@@ -27,7 +28,22 @@ export async function laboratorium(api, opyt, w) {
   stage.innerHTML = '<div class="pole"><canvas aria-hidden="true"></canvas></div><div class="akc"></div>';
   const pole = stage.querySelector('.pole'), akc = stage.querySelector('.akc');
   wyjscie(S.plotno(pole.querySelector('canvas'), api));
-  const przyciski = (h) => { akc.innerHTML = h; };
+  // Pasek kroków: co zrobić i czego się spodziewać. Zostaje nad przyciskami do końca zadania.
+  let kroczki = '';
+  const przyciski = (h) => { akc.innerHTML = kroczki + h; };
+  const krok = (n) => {
+    const bylo = kroczki;
+    kroczki = kroczki.replace(/ class="k[bnt]"/g, '').replace(/<li>/g, () => { const k = n-- > 0 ? 'kb' : n === -1 ? 'kt' : 'kn'; return `<li class="${k}">`; });
+    const pasek = akc.querySelector('.kroki');
+    if (bylo === kroczki && pasek) return;
+    pasek?.remove(); akc.insertAdjacentHTML('afterbegin', kroczki);
+  };
+  const kroki = (obrazy) => { kroczki = obrazy ? `<ol class="kroki" aria-hidden="true">${obrazy.map((o) => `<li>${o}</li>`).join('')}</ol>` : ''; if (obrazy) krok(0); else akc.querySelector('.kroki')?.remove(); };
+  // Palec pokazuje, co teraz nacisnąć; znika po kliknięciu.
+  const palec = (v) => {
+    akc.querySelectorAll('.tu').forEach((b) => b.classList.remove('tu'));
+    if (v !== null) akc.querySelector(`[data-v="${v}"]`)?.classList.add('tu');
+  };
   const cel = (id) => { zadanie(id); return say(id); };
   const DALEJ = '<button class="btn go" data-v="dalej" aria-label="Dalej"><svg viewBox="0 0 40 28" width="52" aria-hidden="true"><path d="M4 14h30M22 3l12 11-12 11" fill="none" stroke="#0b2b36" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>';
   // Zakład: odpowiedzi są obrazkami. Zwraca true, gdy trafiony.
@@ -69,9 +85,28 @@ export async function laboratorium(api, opyt, w) {
     b.onpointerdown = b.onkeydown = a;
     b.onpointerup = b.onpointercancel = b.onpointerleave = b.onkeyup = z;
   };
+  // Wesoła historia na początek; strzałka ją pomija.
+  async function historia(h) {
+    const sc = opowiesc(h);
+    let dalej = 0;
+    zadanie(h.linie[0]);
+    przyciski(DALEJ.replace('aria-label="Dalej"', 'aria-label="Pomiń historię"').replace('btn go', 'btn pomin'));
+    S.scena(sc);
+    klik(() => { dalej = 1; });
+    for (const [k, id] of h.linie.entries()) {
+      Object.assign(sc.stan, { k, t: 0 });
+      zadanie(id);
+      let gotowe = 0;
+      Promise.all([say(id), S.kiedy(() => sc.stan.t > 2.6)]).then(() => { gotowe = 1; });
+      await S.kiedy(() => gotowe || dalej);
+      if (dalej) break;
+      await sleep(250);
+    }
+    klik(null); przyciski('');
+  }
   // Zakończenie: zasada, ta sama próba naprawdę, scena z życia.
   async function koniec(zas, zyc, dom, dorosly, scena) {
-    pasek(0.85); klik(null); przyciski('');
+    pasek(0.85); klik(null); kroki(null); przyciski('');
     S.konfetti(); mina('oczko'); await say(zas); mina();
     await naStole(dorosly ? 'dom_dor' : 'dom_sam', dom, 1);
     przyciski('');
@@ -81,7 +116,8 @@ export async function laboratorium(api, opyt, w) {
     przyciski(DALEJ); await wybor();
   }
   const zamroz = () => akc.querySelectorAll('button').forEach((b) => { b.disabled = true; });
-  const L = { ...api, pole, akc, przyciski, cel, zaklad, werdykt, naStole, wybor, klik, trzymaj, koniec, zamroz, DALEJ };
+  const L = { ...api, pole, akc, przyciski, cel, zaklad, werdykt, naStole, wybor, klik, trzymaj, koniec, zamroz, kroki, krok, palec, DALEJ };
+  if (HISTORIE[opyt.id]) await historia(HISTORIE[opyt.id]);
   await opyt.graj(L, w);
   pasek(1);
 }
@@ -172,11 +208,14 @@ async function chemia(L) {
   await werdykt(traf);
   // sam: wrzuć i zamieszaj
   pasek(0.4); S.chNowa(); C.zach = 1; S.scena(S.waga(true));
+  L.kroki([STOL_C[0], STOL_C[1], WAGA[1]]);
   przyciski('<button class="btn ow" data-v="k">Plum!</button>');
   stage.onclick = (e) => { if (e.target.closest('[data-v]')) { const q = C.ko.find((x) => x.s === 'tal'); if (q) { q.x = S.zlewka().x + Math.random() * 80 - 40; q.y = 150; S.wrzuc(q); } } };
+  L.palec('k');
   cel('c_3');
-  await S.kiedy(() => C.ko.every((q) => q.s === 'nic')); await sleep(1800);
-  stage.onclick = null; przyciski(''); pasek(0.6);
+  S.kiedy(() => C.ko.every((q) => q.s !== 'tal')).then(() => L.krok(1));
+  await S.kiedy(() => C.ko.every((q) => q.s === 'nic')); L.krok(2); await sleep(2200);
+  stage.onclick = null; L.kroki(null); przyciski(''); pasek(0.6);
   // pomyłka Aleboba i lupa
   mina('szok'); await say('c_rob'); mina();
   C.lu = 1; C.h = null; C.jedz = 0; C.lx = W() + 118; C.ly = 130;
