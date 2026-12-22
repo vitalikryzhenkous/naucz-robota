@@ -5,6 +5,9 @@ import { FIZYKA } from './fizyka.js';
 import { CHEMIA } from './chemia.js';
 import { MATMA } from './matma.js';
 import { HISTORIE, opowiesc } from './historie.js';
+import { MINERALY } from './mineraly.js';
+import { PROMIENIE } from './promienie.js';
+import { SKAMIENIALOSCI } from './skamienialosci.js';
 
 
 const MONETA = [rys(szkl(20, 40) + kar(58, 22) + mon(84, 17) + str('M92 44h18m-7-7 7 7-7 7')), rys(szkl(40, 38) + mon(60, 70) + str('M60 12v36m-8-8 8 8 8-8')), rys(szkl(40, 40) + mon(60, 24) + str('M40 24h-7M80 24h7'))];
@@ -21,6 +24,7 @@ export const NAUKI = [
   { nazwa: 'Fizyka', kolor: '#ff9a63', obraz: MONETA[1], opyty: [{ id: 'f1', nazwa: 'Moneta', poziom: 1, obraz: MONETA[1], graj: fizyka }, ...FIZYKA] },
   { nazwa: 'Chemia', kolor: '#7be8ae', obraz: STOL_C[0], opyty: [{ id: 'c1', nazwa: 'Cukier', poziom: 1, obraz: STOL_C[0], graj: chemia }, ...CHEMIA] },
   { nazwa: 'Matma', kolor: '#7bdcf5', obraz: KARTY, opyty: [{ id: 'm1', nazwa: 'Sztuczka', poziom: 1, obraz: KARTY, graj: matma }, ...MATMA] },
+  { nazwa: 'Ziemia', kolor: '#c9a7ff', obraz: MINERALY[0].obraz, opyty: [...MINERALY, ...PROMIENIE, ...SKAMIENIALOSCI] },
 ];
 
 export async function laboratorium(api, opyt, w) {
@@ -117,7 +121,8 @@ export async function laboratorium(api, opyt, w) {
   }
   const zamroz = () => akc.querySelectorAll('button').forEach((b) => { b.disabled = true; });
   const L = { ...api, pole, akc, przyciski, cel, zaklad, werdykt, naStole, wybor, klik, trzymaj, koniec, zamroz, kroki, krok, palec, DALEJ };
-  if (HISTORIE[opyt.id]) await historia(HISTORIE[opyt.id]);
+  const wstep = opyt.historia ?? HISTORIE[opyt.id];
+  if (wstep) await historia(wstep);
   await opyt.graj(L, w);
   pasek(1);
 }
