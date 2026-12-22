@@ -15,7 +15,7 @@ button{background:#b3261e}li{margin:6px 0}.rec{background:#fff;border-radius:14p
 </head>
 <body><main>
 <h1>Для взрослых</h1>
-<p>Ребёнок узнаёт, как работает ИИ: пишет правило, читает данные, тренирует и проверяет робота. Три этапа на польском, всё озвучено, текст виден в облачке.</p>
+<p>Робота зовут Алебоб. Ребёнок узнаёт, как работает ИИ: пишет правило, читает данные, тренирует и проверяет робота. Три этапа на польском, всё озвучено, текст виден в облачке.</p>
 <h2>Порядок</h2>
 <ol>
 <li>Сделайте замер А до первого этапа. Не подсказывайте и не говорите, где ошибка.</li>
@@ -25,6 +25,15 @@ button{background:#b3261e}li{margin:6px 0}.rec{background:#fff;border-radius:14p
 <li>Замер Б нужен через две недели после всех занятий. Заранее его не открывайте.</li>
 </ol>
 <p><a class="b" href="./#pomiar-a">Замер А</a><a class="b" href="./">Игра</a><a class="b" href="./#pomiar-b">Замер Б</a><a class="b" href="./#wszystko">Все этапы открыты</a></p>
+<h2>Физика, химия, математика</h2>
+<p>В каждой науке один принцип: показ, ставка картинкой, проба пальцем, новый случай и ошибка Алебоба.</p>
+<ul>
+<li><b>Физика.</b> Нужны стакан, плотная карта и монета. Щёлкать карту вбок, монету в рот не брать.</li>
+<li><b>Химия.</b> Нужны кухонные весы, стакан воды и сахар на блюдце. Сначала взвесить всё вместе, потом размешать и взвесить снова.</li>
+<li><b>Математика.</b> Фокус с четырьмя карточками можно повторить на бумаге.</li>
+</ul>
+<p>Экран показывает расчёт, а не съёмку, поэтому настоящий опыт на столе важнее. Дальше делаем остальные опыты, если ребёнок сам понял, что делать, хотя бы в двух из трёх.</p>
+<p><a class="b" href="./#lab-1">Физика</a><a class="b" href="./#lab-2">Химия</a><a class="b" href="./#lab-3">Математика</a></p>
 <h2>Вопрос после замера</h2>
 <p>В конце замера робот просит рассказать, что в работе пекаря (в замере Б: врача) сделает робот, а что человек. Слушайте, называет ли ребёнок задачи для обоих и объясняет ли почему. Запишите ответ сами: сайт его не сохраняет.</p>
 <h2>Результаты на этом устройстве</h2>
@@ -38,10 +47,10 @@ button{background:#b3261e}li{margin:6px 0}.rec{background:#fff;border-radius:14p
 </main>
 <script type="module">
 const KEY='naucz-robota-2',r=document.getElementById('r');
-const RU={wynik:'верно из 6',proby_reguly:'правило, верно из 8 по попыткам',bledy_liczby:'ошибок в чтении чисел',proby_treningu:'тренировка, верно из 8 по попыткам',stawki:'ставка ребёнка перед каждым тестом',minuty:'минут'};
-const t=v=>Array.isArray(v)?v.join(' → '):String(v);
+const RU={wynik:'верно из 6',proby_reguly:'правило, верно из 8 по попыткам',bledy_liczby:'ошибок в чтении чисел',proby_treningu:'тренировка, верно из 8 по попыткам',stawki:'ставка ребёнка перед каждым тестом',zaklad:'первая ставка верна',minuty:'минут'};
+const t=v=>typeof v==='boolean'?(v?'да':'нет'):Array.isArray(v)?v.join(' → '):String(v);
 function draw(){let d=[];try{d=JSON.parse(localStorage.getItem(KEY))||[]}catch{}
-r.replaceChildren(...(d.length?d.map(x=>{const e=document.createElement('div');e.className='rec';const h=document.createElement('b');h.textContent=`${new Date(x.kiedy).toLocaleString('ru')} · ${x.typ.replace('etap','этап').replace('pomiar','замер')}`;const u=document.createElement('ul');for(const k in RU)if(k in x){const l=document.createElement('li');l.textContent=`${RU[k]}: ${t(x[k])}`;u.append(l)}e.append(h,u);return e}):[document.createTextNode('Пока пусто.')]))}
-document.getElementById('del').onclick=()=>{try{localStorage.removeItem(KEY);localStorage.removeItem('naucz-robota-etap')}catch{}draw()};draw();
+r.replaceChildren(...(d.length?d.map(x=>{const e=document.createElement('div');e.className='rec';const h=document.createElement('b');h.textContent=`${new Date(x.kiedy).toLocaleString('ru')} · ${x.typ.replace('etap','этап').replace('pomiar','замер').replace('lab: Fizyka','физика').replace('lab: Chemia','химия').replace('lab: Matma','математика')}`;const u=document.createElement('ul');for(const k in RU)if(k in x){const l=document.createElement('li');l.textContent=`${RU[k]}: ${t(x[k])}`;u.append(l)}e.append(h,u);return e}):[document.createTextNode('Пока пусто.')]))}
+document.getElementById('del').onclick=()=>{try{localStorage.removeItem(KEY);localStorage.removeItem('naucz-robota-etap');localStorage.removeItem('naucz-robota-lab')}catch{}draw()};draw();
 </script>
 </body></html>

@@ -21,4 +21,10 @@ export const sfx = {
   skan: () => ton(300, 0, 0.35, 'sine', 0.07, 1200),
   mniam: () => ton(500, 0, 0.14, 'square', 0.05, 200),
   wygrana: () => [523, 659, 784, 1047, 1319].forEach((f, i) => ton(f, i * 0.09, 0.3)),
+  brzek: () => [2100, 3150, 4300].forEach((f, i) => ton(f, i * 0.05, 0.35, 'sine', 0.07)),
+  szur: () => ton(900, 0, 0.16, 'sawtooth', 0.03, 160),
+  buch: () => ton(150, 0, 0.18, 'sine', 0.2, 60),
+  plum: () => ton(320, 0, 0.18, 'sine', 0.16, 900),
+  pisk: () => ton(1500, 0, 0.45, 'sawtooth', 0.03, 700),
+  silnik: () => ton(70, 0, 0.9, 'sawtooth', 0.05, 180),
 };

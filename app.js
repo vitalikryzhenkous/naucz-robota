@@ -1,21 +1,13 @@
 import { Robot, Z, CECHY, TRENING, TEST, DO_REGULY, WARUNKI, regula } from './robot.js';
 import { LINES } from './lines.js';
 import { sfx, wlacz } from './sfx.js';
+import { ozyw } from './alebob.js';
+import { NAUKI, laboratorium } from './lab.js';
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage'), okno = $('#okno'), robo = $('#robo');
 const img = (n) => `<img src="img/${n}.svg" alt="">`;
 
-robo.innerHTML = `<svg viewBox="0 0 200 210" role="img" aria-label="Robo">
-  <g class="cialo"><rect x="58" y="146" width="84" height="54" rx="18" fill="#ff7b3a"/><circle cx="100" cy="172" r="13" fill="#0b2b36"/><path d="M93 172h14M100 165v14" stroke="#ffc92e" stroke-width="4" stroke-linecap="round"/></g>
-  <rect class="reka" x="34" y="150" width="18" height="44" rx="9" fill="#ffc92e"/><rect class="reka" x="148" y="150" width="18" height="44" rx="9" fill="#ffc92e"/>
-  <g class="glowa"><path d="M100 34V14" stroke="#fdfcf7" stroke-width="7"/><circle class="lampka" cx="100" cy="12" r="10" fill="#29d3ff"/>
-  <rect x="12" y="70" width="18" height="36" rx="9" fill="#ff7b3a"/><rect x="170" y="70" width="18" height="36" rx="9" fill="#ff7b3a"/>
-  <rect x="24" y="32" width="152" height="112" rx="34" fill="#fdfcf7"/><rect x="40" y="48" width="120" height="80" rx="24" fill="#0b2b36"/>
-  <g class="on" fill="#29d3ff"><rect x="62" y="66" width="18" height="28" rx="9"/><rect x="120" y="66" width="18" height="28" rx="9"/></g>
-  <g class="oh" fill="none" stroke="#5df2a0" stroke-width="8" stroke-linecap="round"><path d="M58 88q13-22 26 0M116 88q13-22 26 0"/></g>
-  <g class="os" fill="none" stroke="#ff9d7a" stroke-width="8" stroke-linecap="round"><path d="M58 84l24-12M142 84l-24-12"/></g>
-  <rect class="usta" x="84" y="106" width="32" height="8" rx="4" fill="#ffc92e"/></g></svg>`;
 const mina = (m = '') => { robo.className = m; };
 
 /* ---------- przebieg: wyjście z etapu porzuca stary bieg ---------- */
@@ -57,6 +49,40 @@ async function sayDo(wybor, ...ids) {
   for (const id of ids) { if (juz) return; await say(id); }
 }
 
+// Żart nie przerywa kwestii: po nim wraca poprzedni napis.
+let mierzy = false;
+const wolny = () => player.paused && okno.hidden && !$('#bubble').hidden;
+function gadka(id, m) {
+  const b = $('#bubble'), sp = b.querySelector('span'), stary = [b.className, sp.textContent];
+  b.className = 'r';
+  sp.textContent = LINES[id][1];
+  robo.className = `${m} mowi`;
+  graj(id, () => { robo.className = ''; [b.className, sp.textContent] = stary; });
+}
+const { patrzNa } = ozyw(robo, { gadka, wolny, cisza: () => mierzy });
+
+// Łapka pokazuje, gdzie dotknąć.
+async function lapka(cel) {
+  const l = document.createElement('i'), a = robo.getBoundingClientRect(), b = cel.getBoundingClientRect();
+  l.className = 'lapka';
+  l.innerHTML = '<svg viewBox="0 0 40 56"><path d="M14 26V8q0-6 6-6t6 6v18q12 0 12 12v4q0 12-12 12h-8Q4 54 3 40l-1-8q0-6 6-5z" fill="#ffd9b8" stroke="#0b2b36" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+  document.body.append(l);
+  sprzatanie = () => l.remove();
+  const x = b.left + b.width / 2 - 18, y = b.top + b.height * 0.6;
+  l.animate([{ transform: `translate(${a.left + a.width / 2}px,${a.bottom}px)`, opacity: 0 }, { transform: `translate(${x}px,${y}px)`, opacity: 1, offset: 0.7 }, { transform: `translate(${x}px,${y}px) scale(.8)`, offset: 0.85 }, { transform: `translate(${x}px,${y}px)` }], { duration: 900, easing: 'ease-out', fill: 'forwards' });
+  patrzNa(x, y);
+  await sleep(850);
+  sfx.klik();
+  l.remove();
+}
+// Karta zadania: cel, trzy kroki i znak „gotowe”. Głos czyta, obrazki pokazują.
+let zadanie = 'teraz';
+async function karta(id, kroki, cel) {
+  zadanie = id;
+  stage.innerHTML = `<div class="karta">${kroki.map(([ik, t], i) => `<div><b>${i + 1}</b>${img(ik)}<span>${t}</span></div>`).join('')}<p>${img('check-mark-button')}${cel}</p></div><button class="btn go" data-v="ok">Start</button>`;
+  await ask(id);
+}
+
 function choose() {
   const r = run;
   return new Promise((ok) => {
@@ -87,7 +113,7 @@ function iskry(el = robo, n = 22) {
 const pasek = (x) => { $('#pasek i').style.width = `${Math.round(x * 100)}%`; };
 
 /* ---------- dane zostają tylko na tym urządzeniu ---------- */
-const KEY = 'naucz-robota-2', ETAP = 'naucz-robota-etap';
+const KEY = 'naucz-robota-2', ETAP = 'naucz-robota-etap', LAB = 'naucz-robota-lab';
 const get = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const put = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* prywatne okno */ } };
 const save = (rec) => put(KEY, [...get(KEY, []), { kiedy: new Date().toISOString(), ...rec }]);
@@ -96,7 +122,9 @@ const save = (rec) => put(KEY, [...get(KEY, []), { kiedy: new Date().toISOString
 const IKONY = { skrzydla: 'dove', piora: 'feather', ciezar: 'balance-scale', plywa: 'water-wave' };
 const MAX = { skrzydla: 1, piora: 1, ciezar: 3, plywa: 1 };
 const zw = (k, { tag = 'div', cls = '', v = '', em = '' } = {}) => `<${tag} class="z ${cls}" data-k="${k}" ${v ? `data-v="${v}"` : ''}>${img(Z[k].img)}<span>${Z[k].nazwa}</span>${em ? `<em>${em}</em>` : ''}</${tag}>`;
-const liczby = (k, cechy = CECHY) => `<div class="liczby">${cechy.map((c, i) => `${img(IKONY[c])}<u><i style="width:${(Z[k][c] / MAX[c]) * 100}%;animation-delay:${i * 0.25}s"></i></u><b>${Z[k][c]}</b>`).join('')}</div>`;
+const PODPIS = { skrzydla: 'skrzydła', piora: 'pióra', ciezar: 'ciężar', plywa: 'pływa' };
+// wzor: zaznacza cechy, którymi zwierzę się różni
+const liczby = (k, wzor) => `<div class="liczby">${CECHY.map((c, i) => `<span class="${wzor && Z[k][c] !== Z[wzor][c] ? 'inne' : ''}">${img(IKONY[c])}${PODPIS[c]}</span><u><i style="width:${(Z[k][c] / MAX[c]) * 100}%;animation-delay:${i * 0.25}s"></i></u><b>${Z[k][c]}</b>`).join('')}</div>`;
 const mowi = (l) => (l === null ? 'nie wiem' : l ? 'lata' : 'nie lata');
 const proby = (p, max) => (p.length ? `<div class="proby" aria-label="Twoje próby">${p.slice(-6).map((n) => `<span class="${n === max ? 'max' : ''}">${n}<i style="height:${6 + (n / max) * 34}px"></i></span>`).join('')}</div>` : '');
 
@@ -126,6 +154,7 @@ async function brawo(linia) { mina('happy'); sfx.wygrana(); iskry(); await say(l
 
 /* ---------- etap 1: reguła ---------- */
 async function etap1(w) {
+  await karta('e1', [['scroll', 'warunki'], ['compass', 'start'], ['cross-mark', 'popraw']], '8 z 8');
   stage.innerHTML = '';
   await say('k1_1');
   const wyb = new Set(), hist = [];
@@ -136,6 +165,20 @@ async function etap1(w) {
       <div class="siatka">${DO_REGULY.map((k) => zw(k, { cls: 'czeka' })).join('')}</div>
       <div class="row">${proby(hist, 8)}<button class="btn go" data-v="start" ${wyb.size ? '' : 'disabled'}>Start</button>${hist.length > 3 ? '<button class="btn" data-v="dalej">Dalej</button>' : ''}</div>`;
   };
+  rysuj();
+  stage.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  const ja = say('e1_ja');
+  await sleep(500);
+  await lapka(stage.querySelector('[data-v=piora]'));
+  wyb.add('piora');
+  rysuj();
+  stage.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+  await ja;
+  await skanuj(DO_REGULY.slice(0, 4), (k) => regula(['piora'], k));
+  mina('zez');
+  await say('e1_ty');
+  mina();
+  wyb.clear();
   rysuj();
   say('k1_2');
   for (;;) {
@@ -158,7 +201,7 @@ async function etap1(w) {
     stage.querySelector('.proby')?.remove();
     stage.querySelector('.row:last-child').insertAdjacentHTML('afterbegin', proby(hist, 8));
     if (hist.length === 4) stage.querySelector('.row:last-child').insertAdjacentHTML('beforeend', '<button class="btn" data-v="dalej">Dalej</button>');
-    say(hist.length > 1 ? 'k1_hint' : 'k1_bad');
+    say(['k1_bad', 'k1_hint'][hist.length - 1] ?? 'k1_hint3');
   }
   w.proby_reguly = hist;
   pasek(0.8);
@@ -168,6 +211,7 @@ async function etap1(w) {
 
 /* ---------- etap 2: liczby ---------- */
 async function etap2(w) {
+  await karta('e2', [['input-numbers', 'czytaj'], ['red-question-mark', 'pomyśl'], ['paw-prints', 'dotknij']], '3 zwierzęta');
   stage.innerHTML = zw('sowa', { cls: 'duze' });
   await say('k2_1');
   stage.innerHTML = `<div class="row">${zw('sowa', { cls: 'duze' })}${liczby('sowa')}</div>`;
@@ -184,7 +228,7 @@ async function etap2(w) {
       b.classList.add('zle');
       sfx.zle();
       stage.querySelector('.para')?.remove();
-      stage.insertAdjacentHTML('beforeend', `<div class="para"><div>${zw(v)}${liczby(v)}</div></div>`);
+      stage.insertAdjacentHTML('beforeend', `<div class="para"><div>${zw(v)}${liczby(v, cel)}</div></div>`);
       v = await ask('k2_no');
     }
     stage.querySelector(`[data-v="${cel}"]`).classList.add('dobrze', 'leci');
@@ -207,7 +251,23 @@ async function etap3(w) {
       <div class="siatka k6">${TRENING.map((k) => zw(k, { tag: `button ${ma.has(k) || dane.length === 5 ? 'disabled' : ''}`, v: k, cls: cel === k ? 'sel' : '' }).replace(/<\/button [^>]*>/, '</button>')).join('')}</div>
       <div class="row">${cel ? `<button class="btn" data-v="tak">${img('dove')}lata</button><button class="btn" data-v="nie">${img('paw-prints')}nie lata</button>` : `${proby(hist, 8)}<button class="btn go" data-v="trenuj" ${dane.length === 5 ? '' : 'disabled'}>Trenuj</button>`}</div>`;
   };
-  stage.innerHTML = '';
+  await karta('e3', [['owl', 'wybierz 5'], ['dove', 'lata?'], ['graduation-cap', 'trenuj']], '7 z 8');
+  rysuj();
+  const ja = say('e3_ja');
+  await sleep(500);
+  await lapka(stage.querySelector('.siatka [data-v=sowa]'));
+  cel = 'sowa';
+  rysuj();
+  await lapka(stage.querySelector('[data-v=tak]'));
+  dane = [{ k: 'sowa', lata: true }];
+  cel = null;
+  sfx.mniam();
+  mina('jezyk');
+  rysuj();
+  await ja;
+  await say('e3_ty');
+  mina();
+  dane = [];
   rysuj();
   let pierwszy = true;
   for (;;) {
@@ -249,7 +309,7 @@ async function etap3(w) {
     const ok = n >= 7;
     const zle = TEST.filter((k) => r.zgadnij(k).lata !== Z[k].lata);
     if (zle.length) para = [zle[0], r.zgadnij(zle[0]).wzor];
-    stage.querySelector('.zdanie').innerHTML = `Twoja stawka: <b>${stawka}</b>. Robo: <b>${n}</b> z 8.`;
+    stage.querySelector('.zdanie').innerHTML = `Twoja stawka: <b>${stawka}</b>. Alebob: <b>${n}</b> z 8.`;
     if (stawka === n) { iskry(stage.querySelector('.zdanie')); await say('k3_bet_ok'); }
     stage.insertAdjacentHTML('beforeend', `<div class="row">${zle.slice(0, 3).map((k) => `<div class="wzor">${zw(k)}<b>≈</b>${zw(r.zgadnij(k).wzor)}</div>`).join('')}</div>
       <div class="row">${proby(hist, 8)}${n < 8 ? '<button class="btn" data-v="popraw">Popraw przykłady</button>' : ''}${ok || hist.length > 4 ? '<button class="btn go" data-v="dalej">Dalej</button>' : ''}</div>`);
@@ -313,7 +373,7 @@ async function tell(para) {
 
 /* ---------- mapa ---------- */
 const ETAPY = [
-  ['Reguła', 'Napisz program', etap1, 'k1_word', 'scroll'], ['Dane', 'Zobacz jak Robo', etap2, 'k2_word', 'input-numbers'],
+  ['Reguła', 'Napisz program', etap1, 'k1_word', 'scroll'], ['Dane', 'Zobacz jak Alebob', etap2, 'k2_word', 'input-numbers'],
   ['Trening', 'Naucz i sprawdź', etap3, 'k3_word', 'graduation-cap']];
 
 function nowy(f) {
@@ -348,18 +408,36 @@ function graj_etap(i) {
     mapa();
   });
 }
+function graj_nauke(i) {
+  teraz = `n${i}`;
+  nowy(async () => {
+    pasek(0);
+    $('#od-nowa').hidden = false;
+    document.body.classList.add('lab');
+    const w = { typ: `lab: ${NAUKI[i].nazwa}` }, t0 = Date.now(), r = run;
+    const wyjscie = (f) => { sprzatanie = () => { f(); document.body.classList.remove('lab'); }; };
+    await laboratorium({ stage, say, ask, sleep, mina, sfx, pasek, patrzNa, wyjscie, choose, stoi: () => !okno.hidden, zadanie: (id) => { zadanie = id; } }, i, w);
+    if (r !== run) return;
+    save({ ...w, minuty: Math.round((Date.now() - t0) / 6000) / 10 });
+    put(LAB, [...new Set([...get(LAB, []), i])]);
+    mapa();
+  });
+}
 function mapa(cicho) {
   teraz = null;
+  zadanie = 'teraz';
   nowy(async () => {
     pasek(0);
     $('#od-nowa').hidden = true;
     const e = get(ETAP, 0), wszystko = location.hash === '#wszystko';
     stage.innerHTML = `<div class="mapa">${ETAPY.map(([n, o, , , ik], i) => `<button class="etap ${i < e ? 'gotowy' : ''} ${i === e ? 'teraz' : ''}" data-v="${i}" ${i > e && !wszystko ? 'disabled' : ''}><b>${i + 1}</b><span>${n}<small>${o}</small></span>${img(i > e && !wszystko ? 'locked' : i < e ? 'check-mark-button' : ik)}</button>`).join('')}</div>
+      <div class="nauki">${NAUKI.map((n, i) => `<button data-v="n${i}" style="--a:${n.kolor}" class="${get(LAB, []).includes(i) ? 'gotowy' : ''}">${n.obraz}<span>${n.nazwa}</span></button>`).join('')}</div>
       <div class="row">${e ? '<button class="maly" data-v="reset">Zacznij wszystko od nowa</button>' : ''}<a class="maly" href="rodzic.html">Dla dorosłych</a></div>`;
     const c = choose();
     if (!cicho) sayDo(c, ...(e < ETAPY.length ? ['map_r', 'map'] : ['map']));
     let v = await c;
-    if (v === 'reset') { v = await ask('reset_q'); if (v === 'reset') { put(ETAP, 0); witaj(); return; } }
+    if (v === 'reset') { v = await ask('reset_q'); if (v === 'reset') { put(ETAP, 0); put(LAB, []); witaj(); return; } }
+    if (v[0] === 'n') { graj_nauke(+v[1]); return; }
     graj_etap(+v);
   });
 }
@@ -383,6 +461,7 @@ const POMIAR = {
   b: [[`7 × 3 = 24${kropki(7, 3)}`, 'nie'], ['20, 16, 12, 8', 'tak'], ['pies &gt; kot<br>pies &gt; królik<br>kot &gt; królik?', 'nw'], [img('duck').replace('<img', '<img width="130"'), 'nie'], ['wtorek → piątek', 'tak'], [img('game-die').replace('<img', '<img width="130"'), 'nw']],
 };
 const pomiar = (set) => nowy(async () => {
+  mierzy = true; // bez min i żartów, żeby nie podpowiadać
   $('#od-nowa').hidden = true;
   const guziki = `<div class="row"><button class="btn" data-v="tak">${img('check-mark-button')}Prawda</button><button class="btn" data-v="nie">${img('cross-mark')}Fałsz</button><button class="btn" data-v="nw">${img('red-question-mark')}Nie da się wiedzieć</button></div>`;
   stage.innerHTML = guziki;
@@ -402,6 +481,7 @@ const pomiar = (set) => nowy(async () => {
 /* ---------- start ---------- */
 function start() {
   const m = location.hash.match(/^#pomiar-([ab])$/);
+  const nauka = location.hash.match(/^#lab-([123])$/);
   stage.innerHTML = `<h1 class="zdanie">Naucz robota</h1><button class="btn go" data-v="start">Start</button><a class="maly" href="rodzic.html">Dla dorosłych</a>`;
   $('#bubble').hidden = true;
   document.body.className = 'powitanie';
@@ -409,17 +489,19 @@ function start() {
     wlacz();
     document.body.className = '';
     $('header').hidden = $('#bubble').hidden = false;
+    robo.className = '';
     if (m) pomiar(m[1]);
+    else if (nauka) graj_nauke(+nauka[1] - 1);
     else if (get(ETAP, 0) || location.hash === '#wszystko') mapa();
     else witaj();
   });
 }
 $('#bubble').onclick = () => { if (last) { const r = run, id = last; stopTalk(); if (r === run) setTimeout(() => { if (r === run && player.paused) say(id); }, 60); } };
 $('#mapa').onclick = () => { sfx.klik(); mapa(true); };
-$('#od-nowa').onclick = () => { sfx.klik(); if (teraz !== null) graj_etap(teraz); };
+$('#od-nowa').onclick = () => { sfx.klik(); if (typeof teraz === 'string') graj_nauke(+teraz[1]); else if (teraz !== null) graj_etap(teraz); };
 
 // Pomoc zatrzymuje etap: następna kwestia czeka na zamknięcie okna.
-const POMOC = [['h_ai', 'Co to jest AI?', 'graduation-cap'], ['h_robo', 'Jak działa Robo?', 'gear'], ['h_po', 'Po co uczymy robota?', 'compass']];
+const POMOC = [['?', 'Co mam teraz zrobić?', 'compass'], ['h_ai', 'Co to jest AI?', 'graduation-cap'], ['h_robo', 'Jak działa Alebob?', 'gear'], ['h_po', 'Po co uczymy robota?', 'robot']];
 $('#pomoc').onclick = () => {
   sfx.klik();
   let otworz;
@@ -428,8 +510,9 @@ $('#pomoc').onclick = () => {
   okno.hidden = false;
   okno.innerHTML = `${POMOC.map(([id, t, ik]) => `<button class="opt" data-h="${id}">${img(ik)}${t}</button>`).join('')}<p></p><button class="btn go" data-h="x">Wracam</button>`;
   okno.onclick = (e) => {
-    const h = e.target.closest('[data-h]')?.dataset.h;
+    let h = e.target.closest('[data-h]')?.dataset.h;
     if (!h) return;
+    if (h === '?') h = zadanie;
     sfx.klik();
     stopTalk();
     if (h === 'x') { okno.hidden = true; otworz(); return; }
