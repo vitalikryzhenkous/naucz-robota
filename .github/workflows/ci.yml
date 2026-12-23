@@ -1,0 +1,31 @@
+name: ci
+on:
+  pull_request:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  testy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: .argo/check $(git ls-files '*.js' '*.mjs' '*.cjs' '*.json' '*.sh' '*.py' .argo/check)
+  gra:   # проходит карту и все опыты в браузере, как ребёнок
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { rozmiar: [1080x810, 390x780] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - run: node tools/graj.cjs --rozmiar ${{ matrix.rozmiar }} --zrzuty zrzuty
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "zrzuty-${{ matrix.rozmiar }}", path: zrzuty, retention-days: 7 }
