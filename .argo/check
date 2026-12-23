@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# Проверка затронутых файлов (полные пути или пути от корня). Без файлов — проверка чистого main. Код 0 — зелено, 1 — красно, 3 — нет инструмента.
+# Прохождение опытов в браузере гоняет CI (tools/graj.cjs).
+set -uo pipefail
+cd "$(dirname "$0")/.." || exit 1
+command -v node >/dev/null || { echo "check: нет node"; exit 3; }
+kod=0
+for f in "$@"; do
+  [ -f "$f" ] || continue   # файл удалён
+  case $f in
+    *.js|*.mjs|*.cjs) node --check "$f" || kod=1 ;;
+    *.json) node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))' "$f" || kod=1 ;;
+    *.sh|*.argo/check) bash -n "$f" || kod=1 ;;
+    *.py) python3 -c 'import ast, sys; ast.parse(open(sys.argv[1]).read())' "$f" || kod=1 ;;
+  esac
+done
+npm test --silent || kod=1
+exit $kod

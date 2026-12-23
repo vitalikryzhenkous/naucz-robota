@@ -12,12 +12,14 @@ Gra głosowa po polsku dla dziecka około 8 lat o tym, jak działa AI. Robot naz
 - `rysunki.js` — małe rysunki SVG do odpowiedzi i kafelków.
 - `sceny.js` — rysunek i rachunek ruchu na płótnie. To model, nie nagranie doświadczenia.
 - `sfx.js` — dźwięki z Web Audio.
-- `lines.js` → `tools/audio.py` → `audio/*.mp3`. Po zmianie tekstu nagraj ponownie.
+- `lines.js` → `tools/nagraj.sh` → `audio/*.mp3`. Po zmianie tekstu nagraj ponownie: `bash tools/nagraj.sh id`.
 - `rodzic.html` — strona dla dorosłych, wyniki z tego urządzenia.
 
 Gra: https://vitalikryzhenkous.github.io/naucz-robota/ · dla dorosłych: https://vitalikryzhenkous.github.io/naucz-robota/rodzic.html
 
-Uruchomienie: `python3 -m http.server`, potem http://localhost:8000. Testy: `npm test`.
+Uruchomienie: `python3 -m http.server`, potem http://localhost:8000. Testy: `npm test`. Przejście doświadczeń w przeglądarce: `node tools/graj.cjs`. Gra w jednym pliku: `python3 tools/makieta.py PLIK.html`.
+
+Zasady pracy, produkt i decyzje (po rosyjsku): `CLAUDE.md`, `docs/`.
 
 W repozytorium nie ma i nie może być danych osobowych: imion, zdjęć, nagrań głosu.
 

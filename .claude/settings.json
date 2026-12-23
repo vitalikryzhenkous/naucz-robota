@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(node --test *)",
+      "Bash(node --check *)",
+      "Bash(node tools/graj.cjs *)",
+      "Bash(bash tools/nagraj.sh *)",
+      "Bash(python3 tools/makieta.py *)"
+    ]
+  }
+}

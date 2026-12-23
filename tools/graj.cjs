@@ -1,0 +1,817 @@
+// Sam przechodzi doświadczenia w przeglądarce i robi zrzuty ekranu. Kwestie trwają 0,7 s zamiast całego nagrania.
+// node tools/graj.cjs [--rozmiar 1080x810] [--zrzuty KATALOG] [--naraz 3] [nauka-doświadczenie ...]   np. node tools/graj.cjs --rozmiar 390x780 4-1 4-6
+// Bez numerów przechodzi mapę i całą półkę (samą mapę: mapa), po trzy naraz. Kod 1, gdy coś się zacięło, strona zgłosiła błąd albo wystąpiła poza ekran na szerokość.
+// Nowe doświadczenie: dopisz jego przebieg w przebiegi(), klucz to nauka i numer, np. 47.
+const { chromium } = require('playwright');
+const http = require('node:http'),
+  fs = require('node:fs'),
+  os = require('node:os'),
+  path = require('node:path');
+
+const KORZEN = path.resolve(__dirname, '..');
+const TYPY = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
+const arg = (nazwa, domyslnie) => {
+  const i = process.argv.indexOf(nazwa);
+  return i < 0 ? domyslnie : process.argv.splice(i, 2)[1];
+};
+const [W, H] = arg('--rozmiar', '1080x810').split('x').map(Number);
+const NARAZ = Number(arg('--naraz', '3'));
+const ZRZUTY = path.resolve(arg('--zrzuty', path.join(os.tmpdir(), 'naucz-robota')));
+
+function serwer() {
+  const s = http.createServer((q, r) => {
+    const plik = path.join(KORZEN, path.normalize(decodeURIComponent(q.url.split('?')[0])).replace(/\/$/, '/index.html'));
+    if (!plik.startsWith(KORZEN) || !fs.existsSync(plik)) {
+      r.writeHead(404);
+      return r.end();
+    }
+    r.writeHead(200, { 'content-type': TYPY[path.extname(plik)] || 'application/octet-stream' });
+    fs.createReadStream(plik).pipe(r);
+  });
+  return new Promise((ok) => s.listen(0, '127.0.0.1', () => ok(s)));
+}
+
+// Kroki dziecka w każdym doświadczeniu, razem z błędną odpowiedzią tam, gdzie robot ma na nią reakcję.
+function przebiegi(p, shot) {
+  const w = (ms) => p.waitForTimeout(ms);
+  const kl = async (s, t = 20000) => {
+    await p.waitForSelector(s, { timeout: t });
+    await p.click(s, { force: true, timeout: 4000 });
+  };
+  const el = (s, t = 25000) => p.waitForSelector(s, { timeout: t });
+  const pkt = async (fx, y) => {
+    const r = await p.locator('canvas').boundingBox(),
+      LW = Math.max(400, (r.width / r.height) * 400);
+    return [r.x + r.width / 2 + (fx * r.width) / LW, r.y + (y * r.width) / LW];
+  };
+  const lw = () =>
+    p.evaluate(() => {
+      const r = document.querySelector('canvas').getBoundingClientRect();
+      return Math.max(400, (r.width / r.height) * 400);
+    });
+  const zak = async (v) => {
+    await el('.odp');
+    await w(300);
+    await shot();
+    await kl(`.odp[data-v="${v}"]`);
+    await w(900);
+    await shot();
+  };
+  const goraco = () =>
+    p.evaluate(() => {
+      const i = document.querySelector('.suwak input');
+      i.value = 1;
+      i.oninput({ target: i });
+    });
+  const hap = async () => {
+    const f = (v) => p.waitForFunction((v) => document.querySelector('#robo').className.includes('happy') === v, v, { timeout: 20000 });
+    await f(true);
+    await shot();
+    await f(false);
+  };
+  const box = () => p.locator('canvas').boundingBox();
+  const G = {
+    12: async () => {
+      await w(1300);
+      await shot();
+      await w(1700);
+      await shot();
+      await zak(1);
+      await el('[data-v=g]');
+      await w(400);
+      await kl('[data-v=p]');
+      await w(700);
+      await shot();
+      await p.waitForSelector('[data-v=g]:not([disabled])', { timeout: 9000 });
+      for (let i = 0; i < 3; i++) {
+        await kl('[data-v=g]');
+        await w(120);
+      }
+      await shot();
+      await kl('[data-v=p]');
+      await el('[data-v=k]');
+      await w(500);
+      await kl('[data-v=p]');
+      await w(500);
+      await shot();
+      await p.waitForSelector('[data-v=k]:not([disabled])', { timeout: 15000 });
+      await kl('[data-v=k]');
+      await w(200);
+      await kl('[data-v=p]');
+      await w(1000);
+      await shot();
+    },
+    13: async () => {
+      await w(1200);
+      await shot();
+      await w(1000);
+      await zak(1);
+      await w(1500);
+      await shot();
+      for (let r = 0; r < 2; r++) {
+        await el('.nr');
+        await w(400);
+        const [x, y] = await pkt(-75 * (r + 1), 205);
+        await p.mouse.move(x - 40, y - 30);
+        await p.mouse.down();
+        await p.mouse.move(x + 30, y - 30, { steps: 6 });
+        await p.mouse.up();
+        await w(300);
+        await shot();
+        await kl('[data-v=z]');
+        await w(700);
+        await kl('[data-v=s]');
+        await w(1100);
+        await shot();
+        for (let i = 0; i < 2 + r; i++) {
+          if (await p.$(`.nr[data-v="${i}"]`)) await kl(`.nr[data-v="${i}"]`).catch(() => {});
+          await w(350);
+          const go = await p.evaluate(() => document.querySelector('#robo').className.includes('happy'));
+          if (go) break;
+        }
+        await w(400);
+        await shot();
+        await p.waitForFunction(() => !document.querySelector('#robo').className.includes('happy'), { timeout: 9000 });
+      }
+    },
+    14: async () => {
+      await w(1700);
+      await shot();
+      await zak(2);
+      let lo = 0,
+        hi = 2400;
+      for (let k = 0; k < 26; k++) {
+        const o = await p.waitForSelector('.trz:not([disabled]),.stol', { timeout: 20000 });
+        if (await p.$('.stol')) break;
+        await w(250);
+        await p.evaluate(() => {
+          window.__ost = '';
+        });
+        if (k % 2 === 0) await shot();
+        const m = (lo + hi) / 2,
+          r = await o.boundingBox();
+        await p.mouse.move(r.x + 30, r.y + 20);
+        await p.mouse.down();
+        await w(m);
+        await p.mouse.up();
+        await w(400);
+        if (k === 1) await shot();
+        await p.waitForFunction(() => /r_|dom/.test(window.__ost) || document.querySelector('.trz:not([disabled])'), { timeout: 20000 });
+        const u = await p.evaluate(() => window.__ost);
+        if (/malo/.test(u)) lo = m;
+        else if (/duzo/.test(u)) hi = m;
+        else {
+          lo = 0;
+          hi = 2400;
+        }
+      }
+    },
+    22: async () => {
+      await w(1500);
+      await zak(1);
+      await w(500);
+      for (const [a, b] of [['zolty', 'niebieski']]) {
+        for (const k of [a, b]) {
+          await p.waitForSelector(`[data-v=${k}].tu`, { timeout: 20000 });
+          await w(500);
+          await shot();
+          await kl(`[data-v=${k}]`);
+        }
+        await p.waitForSelector('.suwak.tu', { timeout: 9000 });
+        await w(300);
+        await shot();
+        await goraco();
+        await hap();
+      }
+      for (const [a, b] of [
+        ['zolty', 'niebieski'],
+        ['czerwony', 'zolty'],
+      ]) {
+        await p.waitForSelector(`[data-v=${b}]:not([disabled])`, { timeout: 20000 });
+        await w(600);
+        if (a !== 'zolty') await shot();
+        await kl(`[data-v=${a}]`);
+        await kl(`[data-v=${b}]`);
+        await p.waitForSelector('.suwak.tu', { timeout: 9000 });
+        await goraco();
+        if (a === 'zolty') {
+          await w(2500);
+          await shot();
+        }
+      }
+      await hap();
+    },
+    23: async () => {
+      await w(2300);
+      for (let i = 0; i < 9; i++) {
+        await w(1100);
+        await shot();
+      }
+      await zak(1);
+      await w(500);
+      for (let i = 0; i < 3; i++) {
+        await el(`[data-v="${i}"].go`);
+        await w(300);
+        if (!i) await shot();
+        if (await p.$('[data-v=soda]')) break;
+        await kl(`[data-v="${i}"].go`);
+        await w(1700);
+        await shot();
+        if (await p.evaluate(() => document.querySelector('#robo').className.includes('happy'))) break;
+      }
+      for (const s of [
+        ['cytryna', 'cytryna'],
+        ['soda', 'soda'],
+        ['cytryna', 'cytryna', 'cytryna'],
+      ]) {
+        await el('[data-v=soda]', 9000);
+        await w(1000);
+        await shot();
+        for (const x of s) {
+          await kl(`[data-v=${x}]`);
+          await w(500);
+        }
+        await shot();
+        await w(1300);
+      }
+    },
+    24: async () => {
+      await w(1500);
+      await shot();
+      for (let i = 0; i < 8; i++) {
+        await w(1300);
+        await shot();
+      }
+      await zak(1);
+      await w(700);
+      await shot();
+      const gra = async (s, o) => {
+        await el('[data-v=m]');
+        await w(300);
+        await shot();
+        for (let i = 0; i < Math.max(s, o); i++) {
+          if (i < s) await kl('[data-v=s]');
+          if (i < o) await kl('[data-v=o]');
+        }
+        await w(500);
+        await shot();
+        await kl('[data-v=m]');
+        await w((Math.min(s, o) + 3) * 650);
+        await shot();
+      };
+      await gra(2, 2);
+      await w(1500);
+      await gra(1, 3);
+      await w(1500);
+      await gra(2, 3);
+    },
+    32: async () => {
+      await w(1900);
+      await shot();
+      await w(3400);
+      await shot();
+      const r = [14, 18, 21];
+      for (let i = 0; i < 3; i++) {
+        await el('[data-v=z]');
+        await w(300);
+        if (!i) {
+          await shot();
+          const [x, y] = await pkt(-60, 200);
+          await p.mouse.move(x, y);
+          await p.mouse.down();
+          await p.mouse.move(x + 90, y, { steps: 5 });
+          await p.mouse.up();
+        } else for (let k = 0; k < 4; k++) await kl('[data-v="1"]');
+        await w(250);
+        await shot();
+        await kl('[data-v=z]');
+        await el('.liczba');
+        if (!i) {
+          await kl('[data-v="12"]');
+          await w(500);
+        }
+        await shot();
+        await kl(`[data-v="${r[i]}"]`);
+        await w(1000);
+        await shot();
+      }
+    },
+    33: async () => {
+      await w(1000);
+      await shot();
+      await w(5400);
+      await shot();
+      const LW = await p.evaluate(() => {
+        const r = document.querySelector('canvas').getBoundingClientRect();
+        return Math.max(400, (r.width / r.height) * 400);
+      });
+      const kol = async (v, n) => {
+        const s = Math.min(56, (LW - 70) / n);
+        const [x, y] = await pkt((v - (n + 1) / 2) * s, 335);
+        await p.mouse.click(x, y);
+        await w(250);
+      };
+      for (const [n, zle, ok] of [
+        [6, 24, 21],
+        [10, 50, 55],
+      ]) {
+        await p.waitForFunction((t) => window.__ost.includes(t), n < 10 ? 'u_4' : 'u_6', { timeout: 25000 });
+        await w(1600);
+        await shot();
+        await kol(3, n);
+        await kol(2, n);
+        await w(500);
+        for (let a = 1; a <= n / 2; a++) {
+          await kol(a, n);
+          await kol(n + 1 - a, n);
+          if (a === 2) await shot();
+        }
+        await el('.liczba');
+        await w(300);
+        await shot();
+        await kl(`[data-v="${zle}"]`);
+        await w(300);
+        await kl(`[data-v="${ok}"]`);
+        await w(500);
+        await shot();
+      }
+    },
+    34: async () => {
+      await w(2300);
+      await shot();
+      await w(1200);
+      await zak(1);
+      await w(3500);
+      await shot();
+      await zak(2);
+      for (let i = 0; i < 32; i++) {
+        await kl('[data-v=z]');
+        await w(110);
+        if ([0, 4, 7, 13, 17, 22].includes(i)) {
+          await w(900);
+          await shot();
+        }
+      }
+      await w(1200);
+      await shot();
+    },
+  };
+  Object.assign(G, {
+    41: async () => {
+      await w(1500);
+      await shot();
+      await w(3500);
+      await shot();
+      await w(5000);
+      await shot();
+      await zak(1);
+      await w(2500);
+      await shot();
+      await w(6500);
+      await shot();
+      const LW = await lw();
+      const ruch = async (i) => {
+        const [x, y] = await pkt((i - 3) * 40, 250);
+        await p.mouse.click(x, y);
+        await w(1000);
+      };
+      for (const [n, ks] of [
+        [0, [6, 3, 5, 6, 4, 5, 6]],
+        [1, [4, 2, 5, 4, 5, 6, 4]],
+      ]) {
+        await p.waitForFunction(
+          () => !document.querySelector('#robo').className.includes('happy') && !document.querySelector('#robo').className.includes('szok'),
+        );
+        await w(1500);
+        await shot();
+        let k = 0;
+        for (let i = 0; i < 14; i++) {
+          if (i === 0 && !n) {
+            const [x, y] = await pkt(3 * 40, 300);
+            await p.mouse.click(x, y);
+            await w(700);
+            await shot();
+            await w(1300);
+          }
+          for (const c of [2, 3, 4, 5, 6]) {
+            const [x, y] = await pkt((c - 3) * 40, 250);
+            await p.mouse.click(x, y);
+            await w(260);
+          }
+          if (i === 2) await shot();
+          if (await p.evaluate(() => /happy|szok/.test(document.querySelector('#robo').className))) break;
+        }
+        await shot();
+      }
+    },
+    42: async () => {
+      await w(1500);
+      await shot();
+      await w(2600);
+      await shot();
+      await w(1500);
+      await shot();
+      await zak(0);
+      await w(1200);
+      await shot();
+      for (const n of [3, 4]) {
+        await p.waitForFunction((n) => document.querySelectorAll('.akc .btn').length === n, n, { timeout: 20000 });
+        await w(500);
+        await shot();
+        const LW = await lw(),
+          o = Math.min(150, (LW - 30) / n);
+        const naz = await p.$$eval('.akc .btn', (b) => b.map((x) => x.getAttribute('aria-label')));
+        const T = { Gips: 2, Kalcyt: 3, Fluoryt: 4, Kwarc: 7, Rubin: 9, Diament: 10 };
+        const t = naz.map((x) => T[x.split(' ').pop()]);
+        const kr = t.indexOf(Math.max(...t));
+        for (let i = 1; i < n; i++) {
+          for (const j of [0, i]) {
+            const [x, y] = await pkt((j - (n - 1) / 2) * o, 284);
+            await p.mouse.click(x, y);
+            await w(120);
+          }
+          await w(900);
+          if (i === 1) await shot();
+          await w(1600);
+        }
+        await shot();
+        if (n === 3) {
+          await kl(`.akc [data-v="${(kr + 1) % 3}"]`);
+          await w(900);
+        }
+        await kl(`.akc [data-v="${kr}"]`);
+        await w(500);
+        await shot();
+      }
+    },
+  });
+  Object.assign(G, {
+    43: async () => {
+      await w(3600);
+      await shot();
+      await w(4200);
+      await shot();
+      await zak(2);
+      await w(3000);
+      await shot();
+      for (let n = 0; n < 2; n++) {
+        await p.waitForFunction((k) => document.querySelectorAll('.akc .nr').length === k, 4 + n, { timeout: 25000 });
+        await w(700);
+        await shot();
+        const LW = await lw(),
+          o = Math.min(130, (LW - 20) / (4 + n));
+        for (let i = 0; i < 4 + n; i++) {
+          const [x, y] = await pkt((i - (3 + n) / 2) * o, 190);
+          if (!i) {
+            await p.mouse.move(x, y);
+            await p.mouse.down();
+          }
+          await p.mouse.move(x, y, { steps: 4 });
+          await w(500);
+          if (i === 2) await shot();
+        }
+        await p.mouse.up();
+        for (let i = 0; i < 4 + n; i++) {
+          const b = await p.$(`.nr[data-v="${i}"]`);
+          if (!b) break;
+          await b.click({ force: true }).catch(() => {});
+          await w(250);
+        }
+        await w(500);
+        await shot();
+        if (!n) {
+          await w(3500);
+          await shot();
+        }
+      }
+      await p.waitForSelector('[data-v=r]', { timeout: 20000 });
+      await w(600);
+      await shot();
+      for (let i = 0; i < 7; i++) {
+        await p.click('[data-v=r]', { force: true, timeout: 1500 }).catch(() => {});
+        await w(250);
+        if (i === 2) await shot();
+      }
+      await w(800);
+      await shot();
+      await w(3800);
+      await shot();
+    },
+    44: async () => {
+      await w(900);
+      await shot();
+      await w(1600);
+      await shot();
+      await zak(1);
+      await w(2200);
+      await shot();
+      for (let i = 0; i < 4; i++) {
+        await p.waitForSelector('[data-v=p]:not([disabled])', { timeout: 20000 });
+        await w(300);
+        if (!i) await shot();
+        await kl('[data-v=p]');
+        await w(1500);
+        if (i < 2) await shot();
+      }
+      for (const [z, ok] of [
+        [3, 2],
+        [2, 3],
+      ]) {
+        await p.waitForSelector(`.liczba[data-v="${z}"]`, { timeout: 20000 });
+        await w(500);
+        await shot();
+        await kl(`.liczba[data-v="${z}"]`);
+        await w(2100);
+        await shot();
+        await kl(`.liczba[data-v="${ok}"]`);
+        await w(2500);
+      }
+      await shot();
+      await w(5200);
+      await shot();
+    },
+  });
+  Object.assign(G, {
+    45: async () => {
+      await w(2300);
+      await shot();
+      await w(3700);
+      await shot();
+      await w(4000);
+      await shot();
+      await w(3600);
+      await shot();
+      await zak(0);
+      await w(2500);
+      await shot();
+      await w(3000);
+      await shot();
+      for (const [n, j] of ['ryba', 'amonit', 'dino'].entries()) {
+        await p.waitForFunction(
+          () => getComputedStyle(document.querySelector('canvas')).touchAction === 'none' && !document.querySelector('.akc .btn'),
+          null,
+          { timeout: 25000 },
+        );
+        await w(700);
+        if (!n) await shot();
+        let k = 0;
+        for (let y = 75; y < 305; y += 30) {
+          const [a, b] = await pkt(-150, y),
+            [c2, d] = await pkt(150, y);
+          await p.mouse.move(a, b);
+          await p.mouse.down();
+          await p.mouse.move(c2, d, { steps: 14 });
+          await p.mouse.up();
+          if (k++ === 2) await shot();
+        }
+        await p.waitForSelector(`.akc [data-v="${j}"]`, { timeout: 8000 });
+        await w(700);
+        await shot();
+        if (!n) {
+          await kl('.akc [data-v="dino"]');
+          await w(600);
+        }
+        await kl(`.akc [data-v="${j}"]`);
+        await w(900);
+        if (n) await shot();
+      }
+    },
+    46: async () => {
+      await w(3300);
+      await shot();
+      await w(4600);
+      await shot();
+      await zak(1);
+      await w(800);
+      await shot();
+      for (const n of [4, 5]) {
+        await p.waitForFunction((k) => document.querySelectorAll('.akc .btn').length === k, n, { timeout: 25000 });
+        await w(600);
+        await shot();
+        await kl(`.akc [data-v="${n - 1}"]`);
+        await w(300);
+        if (n === 4) await shot();
+        for (let i = 0; i < n; i++) {
+          await kl(`.akc [data-v="${i}"]`);
+          await w(400);
+          if (i === 1) await shot();
+        }
+        await w(200);
+      }
+      await p.waitForFunction(() => !document.querySelector('.akc .btn'), null, { timeout: 9000 });
+      await w(1500);
+      await shot();
+      const Y = [388 - 24, 388 - 90, 388 - 158, 388 - 222];
+      for (const i of [1, 2, 0, 3]) {
+        const [x, y] = await pkt(110, Y[i]);
+        await p.mouse.click(x, y);
+        await w(900);
+        await shot();
+      }
+    },
+  });
+  Object.assign(G, {
+    11: async () => {
+      await w(3200);
+      await shot();
+      await p.waitForSelector('.odp');
+      await w(500);
+      await shot();
+      await kl('.odp[data-v="1"]');
+      await p.waitForSelector('.stol');
+      await w(1800);
+      await shot();
+      for (let i = 0; i < 3; i++) {
+        await kl('.moneta');
+        await w(150);
+      }
+      await p.waitForSelector('.war');
+      await w(500);
+      await shot();
+      let r = await box(),
+        cx = r.x + r.width / 2,
+        cy = r.y + r.height * 0.4;
+      await p.mouse.move(cx + 10, cy);
+      await p.mouse.down();
+      for (let i = 1; i < 7; i++) await p.mouse.move(cx + 10 + i * 40, cy);
+      await p.mouse.up();
+      await w(420);
+      await shot();
+      await w(1500);
+      await shot();
+      await p.waitForSelector('.war .jest');
+      await w(1800);
+      await kl('[data-v=p]');
+      await w(900);
+      await shot();
+      await p.waitForSelector('.dno.jest', { timeout: 15000 });
+      await w(400);
+      await shot();
+      await p.waitForSelector('.odp', { timeout: 20000 });
+      await w(300);
+      await shot();
+      await kl('.odp[data-v="0"]');
+      await w(700);
+      await shot();
+      await kl('[data-v=dalej]');
+      await w(1300);
+      await shot();
+      await p.waitForSelector('[data-v=rzut]');
+      await kl('[data-v=rzut]');
+      await w(1200);
+      await shot();
+      await kl('[data-v=nie]');
+      await w(300);
+      await shot();
+      await kl('[data-v=dalej]');
+    },
+    21: async () => {
+      await w(1500);
+      await shot();
+      await w(1800);
+      await shot();
+      await p.waitForSelector('.odp', { timeout: 25000 });
+      await w(300);
+      await shot();
+      await kl('.odp[data-v="0"]');
+      await w(800);
+      await shot();
+      await kl('[data-v=k]');
+      await w(300);
+      await kl('[data-v=k]');
+      await kl('[data-v=k]');
+      await w(900);
+      await shot();
+      await kl('[data-v=lupa]');
+      await w(1500);
+      await shot();
+      await p.waitForSelector('.stol', { timeout: 20000 });
+      await w(1700);
+      await shot();
+      await kl('.moneta');
+    },
+    31: async () => {
+      await w(2600);
+      await shot();
+      await w(1500);
+      await shot();
+      await p.waitForSelector('[data-v=czytaj]', { timeout: 20000 });
+      for (const x of [2, 4, 8]) await p.click(`[data-n="${x}"]`, { force: true });
+      await w(400);
+      await shot();
+      await kl('[data-v=czytaj]');
+      await p.waitForSelector('[data-v=dalej]', { timeout: 20000 });
+      await shot();
+      await kl('[data-v=dalej]');
+      await p.waitForSelector('[data-v="4"]');
+      for (const s of [
+        [2, 4],
+        [1, 4, 8],
+        [2, 8],
+      ]) {
+        await w(300);
+        for (const x of s) {
+          await kl(`[data-v="${x}"]`);
+          await w(120);
+        }
+        await w(900);
+        if (s.length === 3) await shot();
+        await w(1200);
+      }
+      await kl('[data-v=dalej]');
+    },
+  });
+  const kon = async () => {
+    await el('.stol', 25000);
+    await w(700);
+    await shot();
+    await kl('.moneta');
+    await el('[data-v=dalej]');
+    await w(1500);
+    await shot();
+    await kl('[data-v=dalej]');
+  };
+
+  return async (klucz) => {
+    await G[klucz]();
+    if (klucz % 10 !== 1 || klucz === 41) await kon();
+  };
+}
+
+async function graj(b, adres, numer) {
+  const p = await b.newPage({ viewport: { width: W, height: H } }),
+    bledy = [];
+  p.on('pageerror', (e) => bledy.push(e.stack.slice(0, 400)));
+  p.on('response', (r) => r.status() > 399 && bledy.push(`${r.status()} ${r.url()}`));
+  p.on('request', (r) => {
+    if (!r.url().startsWith(adres) && !/^(data|blob):/.test(r.url())) bledy.push(`żądanie na zewnątrz: ${r.url()}`);
+  });
+  let n = 0;
+  const shot = () => p.screenshot({ path: path.join(ZRZUTY, `${W}_${numer}_${String(n++).padStart(2, '0')}.png`) });
+  await p.addInitScript(() => {
+    HTMLMediaElement.prototype.play = function () {
+      window.__ost = this.src;
+      this._t = setTimeout(() => this.onended?.(), 700);
+      Object.defineProperty(this, 'paused', { value: false, configurable: true });
+      return Promise.resolve();
+    };
+    HTMLMediaElement.prototype.pause = function () {
+      clearTimeout(this._t);
+      Object.defineProperty(this, 'paused', { value: true, configurable: true });
+    };
+  });
+  try {
+    await p.goto(`${adres}/${numer === 'mapa' ? '' : `#lab-${numer}`}`);
+    await p.click('[data-v=start]', { force: true });
+    if (numer === 'mapa') {
+      for (let i = 0; i < 4; i++) {
+        await p.waitForSelector('.nauki', { timeout: 30000 });
+        await p.waitForTimeout(900);
+        await shot();
+        await p.click(`[data-v=n${i}]`, { force: true });
+        await p.waitForSelector('.polka');
+        await p.waitForTimeout(1500);
+        await shot();
+        await p.click('#mapa', { force: true });
+      }
+    } else {
+    await p.waitForSelector('.pomin', { timeout: 9000 });
+    await p.waitForTimeout(400);
+    await p.click('.pomin', { force: true });
+    await przebiegi(p, shot)(Number(numer.replace('-', '')));
+    await p.waitForSelector('.polka', { timeout: 15000 });
+    await p.waitForTimeout(300);
+    await shot();
+    }
+    if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bledy.push('strona szersza niż ekran');
+  } catch (e) {
+    bledy.push(e.message.slice(0, 300));
+    await shot().catch(() => {});
+  }
+  await p.close();
+  console.log(numer, bledy.length ? 'BŁĄD\n  ' + bledy.join('\n  ') : 'OK', `zrzutów: ${n}`);
+  return !bledy.length;
+}
+
+(async () => {
+  const wszystkie = ['mapa'].concat([1, 2, 3].flatMap((i) => [1, 2, 3, 4].map((x) => `${i}-${x}`)), [1, 2, 3, 4, 5, 6].map((x) => `4-${x}`));
+  const lista = process.argv.slice(2).length ? process.argv.slice(2) : wszystkie;
+  fs.mkdirSync(ZRZUTY, { recursive: true });
+  const s = await serwer(),
+    adres = `http://127.0.0.1:${s.address().port}`;
+  const b = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
+  const kolejka = [...lista];
+  let dobrze = 0;
+  await Promise.all(
+    Array.from({ length: NARAZ }, async () => {
+      for (let q; (q = kolejka.shift()); ) {
+        const ok = await graj(b, adres, q);
+        dobrze += ok;
+      }
+    }),
+  );
+  await b.close();
+  s.close();
+  console.log(`${dobrze} z ${lista.length} przeszło, ${W}x${H}, zrzuty: ${ZRZUTY}`);
+  process.exitCode = dobrze === lista.length ? 0 : 1;
+})();
