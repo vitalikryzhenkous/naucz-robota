@@ -5,7 +5,7 @@ import { LINES } from '../lines.js';
 import { sfx } from '../sfx.js';
 import { rowno, zwaz, skresl } from '../podejrzane.js';
 import { POZY, RUCHY } from '../alebob.js';
-const src = ['app.js', 'lab.js', 'fizyka.js', 'chemia.js', 'matma.js', 'historie.js', 'mineraly.js', 'promienie.js', 'skamienialosci.js', 'detektyw.js', 'kosmos.js', 'zycie.js', 'alebob.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
+const src = ['app.js', 'lab.js', 'fizyka.js', 'chemia.js', 'matma.js', 'historie.js', 'mineraly.js', 'promienie.js', 'skamienialosci.js', 'detektyw.js', 'kosmos.js', 'zycie.js', 'fizyka2.js', 'chemia2.js', 'matma2.js', 'ziemia2.js', 'alebob.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
 
 test('każda użyta kwestia istnieje, a robot ma jedno imię', () => {
   for (const [, id] of src.matchAll(/'((?:[a-z]\d?_|dom_|tell|map|intro)[a-z0-9_]*)'/g)) assert.ok(LINES[id], id);
@@ -25,7 +25,7 @@ test('sztuczka z kartami: suma wybranych kart daje każdą liczbę od 1 do 15', 
 test('każda kwestia nowych doświadczeń jest użyta i ma nagranie', () => {
   for (const id in LINES) {
     assert.ok(existsSync(new URL(`../audio/${id}.mp3`, import.meta.url)), id);
-    if (/^([pjrkhsdulx]_|[abdg]\d_|x_[a-z]\d|[ab]_|dom_)/.test(id)) assert.ok(src.includes(`'${id}'`), id);
+    if (/^([pjrkhsdulx]_|[abdg]\d_|[fcm][56]_|x_[a-z]\d|[ab]_|dom_)/.test(id)) assert.ok(src.includes(`'${id}'`), id);
   }
 });
 test('42 złożenia kartki 0,1 mm sięgają Księżyca, 41 jeszcze nie', () => {
@@ -92,4 +92,49 @@ test('plaster miodu: trzy kształty kryją podłogę, dwa zostawiają dziury, sz
   for (const k of ['troj', 'kwad', 'szesc']) assert.equal(dziury(k), 0, k);
   for (const k of ['kolo', 'piec']) assert.ok(dziury(k) > 0.05, k);
   assert.ok(OBWOD.szesc < OBWOD.kwad && OBWOD.kwad < OBWOD.troj);
+});
+
+test('dwa zeszyty i łódka: potrzeba dokładnie tylu kartek i takiej łódki, o jaką prosi zadanie', async () => {
+  globalThis.matchMedia = () => ({ matches: false });
+  const { udzwig, ileMonet, ROBOT, CIEZAREK } = await import('../fizyka2.js');
+  const ile = (co) => [5, 10, 15, 20, 25, 30, 35, 40].find((n) => udzwig(n) >= co);
+  assert.equal(ile(ROBOT), 25);
+  assert.equal(ile(2 * ROBOT), 35);
+  assert.ok(udzwig(5) < CIEZAREK && udzwig(20) >= CIEZAREK, 'pokaz: 5 kartek puszcza ciężarek, 20 trzyma');
+  assert.ok(ileMonet(0) < 0 && ileMonet(1) < 0, 'kulka i placek toną');
+  const p = Array.from({ length: 101 }, (_, i) => i / 100).filter((x) => ileMonet(x) >= 5);
+  assert.ok(p.length >= 15 && p.length < 70, `pięć monet unosi ${p.length} ze 101 położeń suwaka`);
+});
+test('tajny mazak i pieprz: każdy mazak ma inne kolory, a pieprz ucieka od mydła do brzegu', async () => {
+  globalThis.matchMedia = () => ({ matches: false });
+  const { MAZAKI, BARWNIK, ucieczka } = await import('../chemia2.js');
+  const m = Object.values(MAZAKI).map((x) => x.join());
+  assert.equal(new Set(m).size, 3);
+  for (const x of m) for (const k of x.split(',')) assert.ok(BARWNIK[k], k);
+  const a = { x: 0.2, y: -0.1 };
+  for (let i = 0; i < 40; i++) {
+    const z = { x: 0.8 * Math.cos(i) * (i / 40), y: 0.8 * Math.sin(i) * (i / 40), w: 0.9 }, u = ucieczka(z, a);
+    assert.ok(Math.abs(Math.hypot(u.x, u.y) - 0.9) < 1e-6, 'ziarenko staje na brzegu');
+    assert.ok(Math.hypot(u.x - a.x, u.y - a.y) > Math.hypot(z.x - a.x, z.y - a.y), 'i oddala się od mydła');
+  }
+});
+test('cykady i kwadrat z rogów: 7 i 13 są uparte, a suma rogów to zawsze kwadrat', async () => {
+  globalThis.matchMedia = () => ({ matches: false });
+  const { rownoWRzedach, ptakTrafia, rog } = await import('../matma2.js');
+  for (const n of [7, 13]) assert.deepEqual(rownoWRzedach(n), [], n);
+  for (const n of [6, 9, 10, 12, 15]) assert.ok(rownoWRzedach(n).length, n);
+  assert.deepEqual([12, 13, 15].map((n) => ptakTrafia(n).length > 0), [true, false, true]);
+  for (let n = 1, s = 0; n <= 5; n++) assert.equal(s += rog(n), n * n);
+});
+test('puzzle z lądów i smok: ląd wraca na miejsce, pasuje jeden kawałek, a dwa koła dają dwa miejsca', async () => {
+  globalThis.matchMedia = () => ({ matches: false });
+  const { przesun, RAZEM, KAWALKI, pasuje, MIASTA, EPI, odl, odbicie } = await import('../ziemia2.js');
+  const natal = przesun([-35, -6], RAZEM);
+  assert.ok(Math.abs(natal[0] - 9) < 6 && Math.abs(natal[1] - 3) < 6, `Natal staje przy Zatoce Gwinejskiej: ${natal}`);
+  for (const z of KAWALKI) assert.equal(z.opcje.filter((o) => pasuje(z, o)).length, 1);
+  for (const e of EPI) {
+    const o = odbicie(e);
+    for (const m of [0, 1]) assert.ok(Math.abs(odl(e, MIASTA[m]) - odl(o, MIASTA[m])) < 1e-6);
+  }
+  assert.ok(Math.abs(odl(EPI[1], MIASTA[2]) - odl(odbicie(EPI[1]), MIASTA[2])) > 60, 'trzecie miasto rozstrzyga');
 });

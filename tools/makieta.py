@@ -7,7 +7,7 @@ b64=lambda p:base64.b64encode(open(p,'rb').read()).decode()
 IM={f[:-4]:'data:image/svg+xml;base64,'+b64('img/'+f) for f in os.listdir('img')}
 AU={f[:-4]:'data:audio/mpeg;base64,'+b64('audio/'+f) for f in os.listdir('audio')}
 js='const MODS={};const IMG=%s,AUD=%s;\n'%(json.dumps(IM),json.dumps(AU))
-for m in ['robot','lines','sfx','alebob','sceny','rysunki','fizyka','chemia','matma','historie','mineraly','promienie','skamienialosci','podejrzane','detektyw','kosmos','zycie','lab','lemoniada','misje','app']:
+for m in ['robot','lines','sfx','alebob','sceny','rysunki','fizyka','chemia','matma','historie','mineraly','promienie','skamienialosci','podejrzane','detektyw','kosmos','zycie','fizyka2','chemia2','matma2','ziemia2','lab','lemoniada','misje','app']:
     t=open(m+'.js').read()
     ex=re.findall(r'^export (?:const|let|class|function|async function) (\w+)',t,re.M)
     t=re.sub(r'^export ','',t,flags=re.M)

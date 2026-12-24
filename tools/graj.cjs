@@ -1087,6 +1087,286 @@ function przebiegi(p, shot) {
       await shot();
     },
   });
+  // Czeka na włączony guzik i klika go.
+  const guz = async (v, t = 25000) => {
+    await p.waitForSelector(`.btn[data-v="${v}"]:not([disabled])`, { timeout: t });
+    await kl(`.btn[data-v="${v}"]`);
+  };
+  Object.assign(G, {
+    15: async () => {
+      for (const ms of [1500, 3600, 3300, 2800]) {
+        await w(ms);
+        await shot();
+      }
+      await zak(0);
+      await w(1900);
+      await shot();
+      await kwestia('f5_6');
+      await w(400);
+      await guz('p'); // 10 kartek: spada
+      await kwestia('f5_spad');
+      await shot();
+      for (let i = 0; i < 3; i++) await guz('+');
+      await guz('p');
+      await w(1500);
+      await shot();
+      await kwestia('f5_7');
+      for (let i = 0; i < 3; i++) await guz('+');
+      await guz('p'); // 40: trzyma, ale da się mniej
+      await kwestia('f5_mniej');
+      await shot();
+      await guz('-');
+      await guz('p');
+      await kwestia('f5_8');
+      await w(400);
+      await guz('s');
+      await w(500);
+      await shot();
+      for (let i = 0; i < 5; i++) {
+        await guz('k');
+        if (i === 2) await shot();
+      }
+    },
+    16: async () => {
+      for (const ms of [900, 2200, 2600]) {
+        await w(ms);
+        await shot();
+      }
+      await zak(1);
+      await w(2600);
+      await shot();
+      await kwestia('f6_4');
+      const suwak = async (v) => {
+        await p.waitForSelector('.suwak input:not([disabled])', { timeout: 25000 });
+        await p.evaluate((v) => {
+          const i = document.querySelector('.suwak input');
+          i.value = v;
+          i.oninput({ target: i });
+        }, v);
+        await w(300);
+        await guz('w');
+      };
+      await suwak(0.3);
+      await w(2000);
+      await shot();
+      await kwestia('f6_waska');
+      await suwak(0.95);
+      await kwestia('f6_niska');
+      await shot();
+      await suwak(0.6);
+      await w(3200);
+      await shot();
+      await kwestia('f6_5');
+      for (let i = 0; i < 5; i++) await guz('p');
+      await w(900);
+      await shot();
+      await kwestia('f6_krzy');
+      for (const v of ['p', 'p', 'l', 'p', 'p']) await guz(v);
+      await w(1000);
+      await shot();
+    },
+    25: async () => {
+      for (const ms of [900, 2600, 3400, 3000]) {
+        await w(ms);
+        await shot();
+      }
+      await zak(0);
+      await w(3000);
+      await shot();
+      await kwestia('c5_6');
+      await w(400);
+      await shot();
+      await ciagnij(0, 150, 0, 256); // za głęboko: kropka w wodzie
+      await kwestia('c5_mokra');
+      await shot();
+      await w(900);
+      for (let i = 0; i < 5; i++) await guz('d');
+      await w(3400);
+      await shot();
+      await kwestia('c5_7');
+      await p.mouse.click(...(await pkt(-48, 250)));
+      for (const v of ['b', 'c']) await guz(v);
+      await w(1300);
+      await shot();
+      await kwestia('c5_8');
+      await w(400);
+      await shot();
+      await guz('b');
+      await kwestia('c5_nie');
+      await w(1300);
+      await guz('c');
+    },
+    26: async () => {
+      for (const ms of [900, 2600, 2700, 3400]) {
+        await w(ms);
+        await shot();
+      }
+      await zak(0);
+      await w(700);
+      await shot();
+      await kwestia('c6_5');
+      await w(400);
+      await guz('d');
+      await kwestia('c6_sucho');
+      await w(300);
+      await guz('m');
+      await p.mouse.click(...(await pkt(-60, 170)));
+      await w(1200);
+      await shot();
+      await kwestia('c6_6');
+      await w(400);
+      await shot();
+      await guz(0); // mydło od strony flagi: łódka ucieka w drugą stronę
+      await w(1000);
+      await shot();
+      await kwestia('c6_zle');
+      await w(900);
+      await guz(180);
+      await w(1300);
+      await shot();
+      await guz(90);
+      await guz(315);
+      await w(1300);
+      await shot();
+    },
+    35: async () => {
+      for (const ms of [900, 2200, 3300, 2400]) {
+        await w(ms);
+        await shot();
+      }
+      await zak(1);
+      await w(2700);
+      await shot();
+      await kwestia('m5_5');
+      await w(300);
+      await guz(3);
+      await w(1300);
+      await shot();
+      await kwestia('m5_dziu');
+      await w(900);
+      await guz(2);
+      await kwestia('m5_6');
+      await w(300);
+      await guz(3);
+      await w(1400);
+      await shot();
+      await kwestia('m5_7');
+      await guz(9);
+      await kwestia('m5_rowne');
+      await w(900);
+      await guz(11);
+      await kwestia('m5_9');
+      await w(300);
+      await shot();
+      await guz(12);
+      await w(4200);
+      await shot();
+      await kwestia('m5_hop');
+      await w(900);
+      await guz(13);
+      await w(5000);
+      await shot();
+    },
+    36: async () => {
+      for (const ms of [900, 2300]) {
+        await w(ms);
+        await shot();
+      }
+      await zak(1);
+      await w(1100);
+      await shot();
+      await kwestia('m6_4');
+      for (const [zle, slowo, dobra] of [
+        [6, 'm6_malo', 7],
+        [10, 'm6_duzo', 9],
+      ]) {
+        await guz(zle);
+        await kwestia(slowo);
+        await shot();
+        await guz(dobra);
+        await w(2600);
+        await shot();
+      }
+      await kwestia('m6_6');
+      await guz(20);
+      await w(3000);
+      await shot();
+      await guz(25);
+      await kwestia('m6_7');
+      await w(1500);
+      await shot();
+      await guz(16);
+      await w(3000);
+      await shot();
+    },
+    47: async () => {
+      for (const ms of [1300, 3300, 3400, 1400]) {
+        await w(ms);
+        await shot();
+      }
+      await zak(0);
+      await w(1600);
+      await shot();
+      await kwestia('g7_5');
+      await w(500);
+      await shot();
+      await ciagnij(-110, 200, -40, 200);
+      await w(500);
+      await shot();
+      for (let i = 0; i < 12 && (await p.$('.btn[data-v=p]:not([disabled])')); i++) {
+        const daleko = await p.evaluate(() => !document.querySelector('.btn[data-v=p]')?.disabled);
+        if (!daleko) break;
+        await p.click('.btn[data-v=p]', { force: true, timeout: 800 }).catch(() => {});
+        await w(1100); // zatrzymaj się i sprawdź, czy już pasuje
+      }
+      await w(500);
+      await shot();
+      for (const [id, zle, dobre] of [
+        ['g7_6', 0, 1],
+        ['g7_7', 1, 0],
+      ]) {
+        await kwestia(id);
+        await w(300);
+        await guz(zle);
+        await w(1200);
+        await shot();
+        await kwestia('g7_nie');
+        await w(1900);
+        await guz(dobre);
+        await w(1300);
+        await shot();
+      }
+    },
+    48: async () => {
+      for (const ms of [1500, 3500]) {
+        await w(ms);
+        await shot();
+      }
+      await zak(0);
+      await w(2400);
+      await shot();
+      await kwestia('g8_4');
+      await w(1500);
+      await shot();
+      await kwestia('g8_5');
+      await w(400);
+      await shot();
+      await guz('t');
+      await kwestia('g8_nie');
+      await ciagnij(120, 330, -46, 172);
+      await w(2500);
+      await shot();
+      await kwestia('g8_6');
+      await w(300);
+      await shot();
+      await guz(0);
+      await kwestia('g8_blisko');
+      await w(900);
+      await guz(1);
+      await w(3000);
+      await shot();
+    },
+  });
   const kon = async () => {
     await el('.stol', 25000);
     await w(700);
@@ -1205,7 +1485,7 @@ async function graj(b, adres, numer) {
 }
 
 (async () => {
-  const wszystkie = ['mapa'].concat([1, 2, 3].flatMap((i) => [1, 2, 3, 4].map((x) => `${i}-${x}`)), [1, 2, 3, 4, 5, 6].map((x) => `4-${x}`), ['5-1', '5-2'], [6, 7].flatMap((i) => [1, 2, 3, 4].map((x) => `${i}-${x}`)), ['misja-1', 'misja-1-zle']);
+  const wszystkie = ['mapa'].concat([1, 2, 3].flatMap((i) => [1, 2, 3, 4, 5, 6].map((x) => `${i}-${x}`)), [1, 2, 3, 4, 5, 6, 7, 8].map((x) => `4-${x}`), ['5-1', '5-2'], [6, 7].flatMap((i) => [1, 2, 3, 4].map((x) => `${i}-${x}`)), ['misja-1', 'misja-1-zle']);
   const lista = process.argv.slice(2).length ? process.argv.slice(2) : wszystkie;
   fs.mkdirSync(ZRZUTY, { recursive: true });
   const s = await serwer(),
