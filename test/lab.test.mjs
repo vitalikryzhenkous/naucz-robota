@@ -5,7 +5,7 @@ import { LINES } from '../lines.js';
 import { sfx } from '../sfx.js';
 import { rowno, zwaz, skresl } from '../podejrzane.js';
 import { POZY, RUCHY } from '../alebob.js';
-const src = ['app.js', 'lab.js', 'fizyka.js', 'chemia.js', 'matma.js', 'historie.js', 'mineraly.js', 'promienie.js', 'skamienialosci.js', 'detektyw.js', 'kosmos.js', 'alebob.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
+const src = ['app.js', 'lab.js', 'fizyka.js', 'chemia.js', 'matma.js', 'historie.js', 'mineraly.js', 'promienie.js', 'skamienialosci.js', 'detektyw.js', 'kosmos.js', 'zycie.js', 'alebob.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
 
 test('każda użyta kwestia istnieje, a robot ma jedno imię', () => {
   for (const [, id] of src.matchAll(/'((?:[a-z]\d?_|dom_|tell|map|intro)[a-z0-9_]*)'/g)) assert.ok(LINES[id], id);
@@ -25,7 +25,7 @@ test('sztuczka z kartami: suma wybranych kart daje każdą liczbę od 1 do 15', 
 test('każda kwestia nowych doświadczeń jest użyta i ma nagranie', () => {
   for (const id in LINES) {
     assert.ok(existsSync(new URL(`../audio/${id}.mp3`, import.meta.url)), id);
-    if (/^([pjrkhsdulx]_|[adg]\d_|x_[a-z]\d|a_|dom_)/.test(id)) assert.ok(src.includes(`'${id}'`), id);
+    if (/^([pjrkhsdulx]_|[abdg]\d_|x_[a-z]\d|[ab]_|dom_)/.test(id)) assert.ok(src.includes(`'${id}'`), id);
   }
 });
 test('42 złożenia kartki 0,1 mm sięgają Księżyca, 41 jeszcze nie', () => {
@@ -68,4 +68,28 @@ test('armata Newtona: słabe strzały spadają coraz dalej, średnie krążą, n
   const w = SILY.map((_, i) => strzal(i + 1));
   assert.deepEqual(w.map((x) => x.wynik), ['spadla', 'spadla', 'spadla', 'spadla', 'spadla', 'orbita', 'orbita', 'orbita', 'uciekla']);
   for (let i = 1; i < 5; i++) assert.ok(w[i].obr - w[i - 1].obr > 0.1, `siła ${i + 1} ma spaść wyraźnie dalej niż ${i}`);
+});
+test('plaster miodu: trzy kształty kryją podłogę, dwa zostawiają dziury, sześciokąt zużywa najmniej wosku', async () => {
+  globalThis.matchMedia = () => ({ matches: false });
+  const { PLYTKI, OBWOD } = await import('../zycie.js');
+  const w = (x, y, [px, py, r, n, o]) => {
+    const d = Math.hypot(x - px, y - py);
+    if (n > 20) return d <= r;
+    const k = (2 * Math.PI) / n, a = (((Math.atan2(y - py, x - px) - o) % k) + k) % k;
+    return d * Math.cos(a - k / 2) <= r * Math.cos(k / 2) + 1e-6;
+  };
+  const dziury = (k) => {
+    const p = PLYTKI[k](400, 400);
+    let puste = 0, podwojne = 0;
+    for (let i = 0; i < 2500; i++) {
+      const x = 100 + ((i * 61.803) % 200), y = 100 + ((i * 37.139) % 200), ile = p.filter((q) => w(x, y, q)).length;
+      if (!ile) puste++;
+      if (ile > 1) podwojne++;
+    }
+    assert.ok(podwojne < 25, `${k}: płytki zachodzą na siebie`);
+    return puste / 2500;
+  };
+  for (const k of ['troj', 'kwad', 'szesc']) assert.equal(dziury(k), 0, k);
+  for (const k of ['kolo', 'piec']) assert.ok(dziury(k) > 0.05, k);
+  assert.ok(OBWOD.szesc < OBWOD.kwad && OBWOD.kwad < OBWOD.troj);
 });

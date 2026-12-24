@@ -59,8 +59,8 @@ function gadka(id, m) {
   robo.className = `${m} mowi`;
   graj(id, () => { robo.className = ''; [b.className, sp.textContent] = stary; });
 }
-// Przerwa: mapa, półka albo krok, na który dziecko ma czas. Historia, pokaz, otwarte pytanie i szukanie na obrazie (.licznik) to nie przerwa.
-const pauza = () => wolny() && !mierzy && (teraz === null || (!!stage.onclick && !LINES[last]?.[1].includes('?') && !stage.querySelector('.odp:not(:disabled),.nr:not(:disabled),[data-v=tak],.pomin,.tu,.licznik')));
+// Przerwa: mapa, półka albo krok, na który dziecko ma czas. Historia, pokaz, otwarte pytanie (także po podpowiedzi: .wybor) i szukanie na obrazie (.licznik) to nie przerwa.
+const pauza = () => wolny() && !mierzy && (teraz === null || (!!stage.onclick && !LINES[last]?.[1].includes('?') && !stage.querySelector('.odp:not(:disabled),.nr:not(:disabled),.wybor,[data-v=tak],.pomin,.tu,.licznik')));
 let naCel = null; // cel łapki w pokazie
 const { patrzNa } = ozyw(robo, { gadka, wolny, pauza, cisza: () => mierzy, cel: () => naCel ?? stage.querySelector('.tu:not(.odp)'), dzwiek: (n) => sfx[n](), iskry: () => iskry(robo, 14) });
 
