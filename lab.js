@@ -9,6 +9,7 @@ import { MINERALY } from './mineraly.js';
 import { PROMIENIE } from './promienie.js';
 import { SKAMIENIALOSCI } from './skamienialosci.js';
 import { KOSMOS } from './kosmos.js';
+import { ZYCIE } from './zycie.js';
 
 
 const MONETA = [rys(szkl(20, 40) + kar(58, 22) + mon(84, 17) + str('M92 44h18m-7-7 7 7-7 7')), rys(szkl(40, 38) + mon(60, 70) + str('M60 12v36m-8-8 8 8 8-8')), rys(szkl(40, 40) + mon(60, 24) + str('M40 24h-7M80 24h7'))];
@@ -27,6 +28,7 @@ export const NAUKI = [
   { nazwa: 'Matma', kolor: '#7bdcf5', obraz: KARTY, opyty: [{ id: 'm1', nazwa: 'Sztuczka', poziom: 1, obraz: KARTY, graj: matma }, ...MATMA] },
   { nazwa: 'Ziemia', kolor: '#c9a7ff', obraz: MINERALY[0].obraz, opyty: [...MINERALY, ...PROMIENIE, ...SKAMIENIALOSCI] },
   { nazwa: 'Kosmos', kolor: '#9db8ff', obraz: KOSMOS[1].obraz, opyty: KOSMOS },
+  { nazwa: 'Życie', kolor: '#ffb3c7', obraz: ZYCIE[2].obraz, opyty: ZYCIE },
 ];
 
 export async function laboratorium(api, opyt, w) {
