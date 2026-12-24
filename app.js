@@ -426,7 +426,7 @@ function graj_opyt(i, k) {
     polka(i, true);
   });
 }
-// Półka jednej nauki: cztery albo sześć doświadczeń, od łatwych do trudnych. Wszystkie otwarte.
+// Półka jednej nauki: od dwóch do sześciu doświadczeń, od łatwych do trudnych. Wszystkie otwarte.
 function polka(i, cicho) {
   teraz = null;
   zadanie = 'polka';

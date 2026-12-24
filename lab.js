@@ -1,4 +1,4 @@
-// Trzy nauki, w każdej jeden pomysł: pokaz, zakład, próba palcem, nowy przypadek i pomyłka Aleboba.
+// Półki, na każdej jeden pomysł: pokaz, zakład, próba palcem, nowy przypadek i pomyłka Aleboba.
 import * as S from './sceny.js';
 import { rys, szkl, mon, kar, str, bus, ekr, kost, wodaz, wag } from './rysunki.js';
 import { FIZYKA } from './fizyka.js';
@@ -8,6 +8,7 @@ import { HISTORIE, opowiesc } from './historie.js';
 import { MINERALY } from './mineraly.js';
 import { PROMIENIE } from './promienie.js';
 import { SKAMIENIALOSCI } from './skamienialosci.js';
+import { DETEKTYW } from './detektyw.js';
 import { KOSMOS } from './kosmos.js';
 
 
@@ -26,6 +27,7 @@ export const NAUKI = [
   { nazwa: 'Chemia', kolor: '#7be8ae', obraz: STOL_C[0], opyty: [{ id: 'c1', nazwa: 'Cukier', poziom: 1, obraz: STOL_C[0], graj: chemia }, ...CHEMIA] },
   { nazwa: 'Matma', kolor: '#7bdcf5', obraz: KARTY, opyty: [{ id: 'm1', nazwa: 'Sztuczka', poziom: 1, obraz: KARTY, graj: matma }, ...MATMA] },
   { nazwa: 'Ziemia', kolor: '#c9a7ff', obraz: MINERALY[0].obraz, opyty: [...MINERALY, ...PROMIENIE, ...SKAMIENIALOSCI] },
+  { nazwa: 'Detektyw', kolor: '#ffd24a', obraz: DETEKTYW[0].obraz, opyty: DETEKTYW },
   { nazwa: 'Kosmos', kolor: '#9db8ff', obraz: KOSMOS[1].obraz, opyty: KOSMOS },
 ];
 
