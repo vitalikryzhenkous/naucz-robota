@@ -1450,10 +1450,32 @@ async function graj(b, adres, numer) {
     await p.goto(`${adres}/${numer === 'mapa' ? '' : numer.startsWith('misja') ? '#misja-1' : `#lab-${numer}`}`);
     await p.click('[data-v=start]', { force: true });
     if (numer === 'mapa') {
+      // Każdy etap otwarty od razu, a ukończony trzeci nie zalicza pierwszego i drugiego. Dawny zapis (liczba) nadal działa.
+      for (const [zapis, gotowe] of [[null, ''], ['2', '0,1'], ['[2]', '2']]) {
+        for (const i of [0, 1, 2]) {
+          await p.evaluate((z) => (z ? localStorage.setItem('naucz-robota-etap', z) : localStorage.removeItem('naucz-robota-etap')), zapis);
+          await p.reload();
+          await p.click('[data-v=start]', { force: true });
+          await p.waitForSelector('.mapa', { timeout: 30000 });
+          const jest = await p.$$eval('.etap', (l) => l.flatMap((x, k) => (x.classList.contains('gotowy') ? [k] : [])).join());
+          if (jest !== gotowe) bledy.push(`zapis ${zapis}: gotowe etapy „${jest}”, a nie „${gotowe}”`);
+          await p.waitForTimeout(300);
+          if (!i) await shot();
+          // force, bo podświetlony etap ciągle pulsuje; dlatego guzik ma być włączony
+          await p.click(`.etap[data-v="${i}"]:not([disabled])`, { force: true, timeout: 4000 });
+          await p.waitForSelector('.mapa', { state: 'detached', timeout: 5000 });
+          await p.waitForSelector('#od-nowa:not([hidden])', { timeout: 5000 });
+        }
+      }
+      await p.evaluate(() => localStorage.removeItem('naucz-robota-etap'));
+      await p.reload();
+      await p.click('[data-v=start]', { force: true });
       for (let i = 0; i < 7; i++) {
         await p.waitForSelector('.nauki', { timeout: 30000 });
         await p.waitForTimeout(900);
         await shot();
+        const ciasne = await p.$$eval('.mapa button, .mapa h2', (l) => l.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent));
+        if (ciasne.length) bledy.push(`napis nie mieści się na mapie: ${ciasne}`);
         await p.click(`[data-v=n${i}]`, { force: true });
         await p.waitForSelector('.polka');
         await p.waitForTimeout(1500);

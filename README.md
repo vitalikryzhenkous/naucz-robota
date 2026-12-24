@@ -3,9 +3,9 @@
 Gra głosowa po polsku dla dziecka około 8 lat o tym, jak działa AI. Robot nazywa się Alebob. Trzy etapy: reguła, dane, trening i test. Do tego laboratorium: fizyka, chemia i matma po sześć doświadczeń, Ziemia z ośmioma (minerały, promieniowanie, skamieniałości, ruch lądów, trzęsienia), Detektyw z dwoma (fałszywa moneta, obraz Aleboba), Kosmos z czterema (dzień i noc, fazy Księżyca, armata, pory roku) i Życie z czterema (dzioby, ćmy, serce, plaster miodu). Każda nauka ma jedną zasadę, a doświadczenie od jednej do trzech gwiazdek. Bez serwera, kont, analityki i żywego AI.
 
 - `robot.js` — zwierzęta jako liczby i klasyfikator: najbliższy przykład, przy sprzecznych przykładach „nie wiem”.
-- `app.js` — mapa, etapy, pomoc „?”, pomiary A/B (`#pomiar-a`, `#pomiar-b`), wszystkie etapy otwarte: `#wszystko`.
+- `app.js` — mapa, etapy, pomoc „?”, pomiary A/B (`#pomiar-a`, `#pomiar-b`). Wszystkie etapy są otwarte od razu, w dowolnej kolejności.
 - `alebob.js` — Alebob: ciało na sprężynach, wzrok za palcem lub myszką, miny (`POZY`), odpowiedzi na dotyk (`DOTYK`), zabawy w przerwie (`ZABAWY`), ręka wskazująca przycisk z palcem `.tu`. Kiedy jest przerwa, mówi `pauza()` w `app.js`: nigdy w czasie głosu, pokazu i otwartego pytania. W pomiarze wszystko jest wyłączone.
-- `lab.js` — półka doświadczeń (`NAUKI`), wspólne narzędzia i trzy pierwsze lekcje. Adres: `#lab-1` to półka fizyki, `#lab-1-3` jej trzecie doświadczenie.
+- `lab.js` — półka doświadczeń (`NAUKI`), grupy półek na mapie (`GRUPY` i pole `grupa`), wspólne narzędzia i trzy pierwsze lekcje. Adres: `#lab-1` to półka fizyki, `#lab-1-3` jej trzecie doświadczenie.
 - `fizyka.js`, `chemia.js`, `matma.js` — po trzy doświadczenia: scena na płótnie i przebieg. Nowe doświadczenie to wpis `{ id, nazwa, poziom, obraz, graj }`.
 - `mineraly.js`, `promienie.js`, `skamienialosci.js` — nauka o Ziemi, po dwa doświadczenia razem z historią (pole `historia`). Promieniowanie jest tylko na ekranie, w domu zostają latarka i monety.
 - `fizyka2.js`, `chemia2.js`, `matma2.js`, `ziemia2.js` — po dwa kolejne doświadczenia na tych półkach razem z historią: dwa zeszyty, łódka, tajny mazak, pieprz, cykady, kwadrat z rogów, puzzle z lądów, smok i żaby. Rachunek (tarcie, wyporność, obrót lądów, koła wokół miast) sprawdza test.

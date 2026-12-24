@@ -138,3 +138,11 @@ test('puzzle z lądów i smok: ląd wraca na miejsce, pasuje jeden kawałek, a d
   }
   assert.ok(Math.abs(odl(EPI[1], MIASTA[2]) - odl(odbicie(EPI[1]), MIASTA[2])) > 60, 'trzecie miasto rozstrzyga');
 });
+
+test('każda półka ma grupę na mapie, a każda grupa ma półkę i obrazek', () => {
+  const lab = readFileSync(new URL('../lab.js', import.meta.url), 'utf8');
+  const polki = [...lab.matchAll(/^ {2}\{ nazwa: '([^']+)'(?:, grupa: '(\w+)')?/gm)], grupy = [...lab.match(/GRUPY = .*/)[0].matchAll(/\['(\w+)', '[^']+', '([\w-]+)'\]/g)];
+  assert.equal(polki.length, 7);
+  assert.deepEqual(new Set(polki.map((p) => p[2])), new Set(grupy.map((g) => g[1])));
+  for (const g of grupy) assert.ok(existsSync(new URL(`../img/${g[2]}.svg`, import.meta.url)), g[2]);
+});

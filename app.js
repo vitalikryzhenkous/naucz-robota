@@ -2,7 +2,7 @@ import { Robot, Z, CECHY, TRENING, TEST, DO_REGULY, WARUNKI, regula } from './ro
 import { LINES } from './lines.js';
 import { sfx, wlacz } from './sfx.js';
 import { ozyw } from './alebob.js';
-import { NAUKI, laboratorium } from './lab.js';
+import { GRUPY, NAUKI, laboratorium } from './lab.js';
 import { MISJE } from './misje.js';
 
 const $ = (s) => document.querySelector(s);
@@ -379,8 +379,8 @@ async function tell(para) {
 
 /* ---------- mapa ---------- */
 const ETAPY = [
-  ['Reguła', 'Napisz program', etap1, 'k1_word', 'scroll'], ['Dane', 'Zobacz jak Alebob', etap2, 'k2_word', 'input-numbers'],
-  ['Trening', 'Naucz i sprawdź', etap3, 'k3_word', 'graduation-cap']];
+  ['Reguła', etap1, 'k1_word', 'scroll'], ['Dane', etap2, 'k2_word', 'input-numbers'],
+  ['Trening', etap3, 'k3_word', 'graduation-cap']];
 
 function nowy(f) {
   run++;
@@ -394,17 +394,19 @@ function nowy(f) {
   f();
 }
 let teraz = null;
+// Ukończone etapy, w dowolnej kolejności: [0, 2]. Dawny zapis to jedna liczba: ile etapów z rzędu.
+const etapy = () => { const e = get(ETAP, []); return Array.isArray(e) ? e : ETAPY.map((_, i) => i).slice(0, e); };
 function graj_etap(i) {
   teraz = i;
   nowy(async () => {
     pasek(0);
     $('#od-nowa').hidden = false;
-    const [nazwa, , f, slowo, ik] = ETAPY[i];
+    const [nazwa, f, slowo, ik] = ETAPY[i];
     const w = { typ: `etap ${i + 1}: ${nazwa}` }, t0 = Date.now(), r = run;
     await f(w);
     if (r !== run) return;
     save({ ...w, minuty: Math.round((Date.now() - t0) / 6000) / 10 });
-    put(ETAP, Math.max(get(ETAP, 0), i + 1));
+    put(ETAP, [...new Set([...etapy(), i])]);
     pasek(1);
     stage.innerHTML = `<div class="slowo">${img(ik)}${LINES[slowo][1]}</div>`;
     sfx.wygrana();
@@ -449,6 +451,7 @@ function graj_misje(k) {
   });
 }
 // Półka jednej nauki: od dwóch do ośmiu doświadczeń, gwiazdki mówią, które są trudniejsze. Wszystkie otwarte.
+// Karty stoją od łatwych do trudnych, ale data-v to miejsce w NAUKI: od niego zależy adres #lab-1-3.
 // taniec: właśnie skończona cała półka
 function polka(i, cicho, taniec) {
   teraz = null;
@@ -457,27 +460,34 @@ function polka(i, cicho, taniec) {
     pasek(0);
     $('#od-nowa').hidden = true;
     const z = zrobione();
-    stage.innerHTML = `<div class="polka" style="--a:${NAUKI[i].kolor}">${NAUKI[i].opyty.map((o, k) => `<button data-v="${k}" class="${z.includes(o.id) ? 'gotowy' : ''}">${o.obraz}<span>${o.nazwa}</span>${gwiazdki(o.poziom)}</button>`).join('')}</div>`;
+    const karty = NAUKI[i].opyty.map((o, k) => [o, k]).sort(([a], [b]) => a.poziom - b.poziom);
+    stage.innerHTML = `<h2 class="tytul" style="--a:${NAUKI[i].kolor}">${NAUKI[i].obraz}${NAUKI[i].nazwa}</h2><div class="polka" style="--a:${NAUKI[i].kolor}">${karty.map(([o, k]) => `<button data-v="${k}" class="${z.includes(o.id) ? 'gotowy' : ''}">${o.obraz}<span>${o.nazwa}</span>${gwiazdki(o.poziom)}</button>`).join('')}</div>`;
     const c = choose();
     if (!cicho) say('polka');
     if (taniec) { mina('happy tanczy'); sfx.wygrana(); iskry(robo, 30); sleep(3500).then(() => mina()); }
     graj_opyt(i, +await c);
   });
 }
+// Mapa: etapy robota i dwie grupy półek. Grupę półki podaje pole `grupa` w NAUKI.
 function mapa(cicho) {
   teraz = null;
   zadanie = 'teraz';
   nowy(async () => {
     pasek(0);
     $('#od-nowa').hidden = true;
-    const gotowe = zrobione(), e = get(ETAP, 0), wszystko = location.hash === '#wszystko';
-    stage.innerHTML = `<div class="mapa">${ETAPY.map(([n, o, , , ik], i) => `<button class="etap ${i < e ? 'gotowy' : ''} ${i === e ? 'teraz' : ''}" data-v="${i}" ${i > e && !wszystko ? 'disabled' : ''}><b>${i + 1}</b><span>${n}<small>${o}</small></span>${img(i > e && !wszystko ? 'locked' : i < e ? 'check-mark-button' : ik)}</button>`).join('')}</div>
-      <div class="nauki">${NAUKI.map((n, i) => `<button data-v="n${i}" style="--a:${n.kolor}" class="${n.opyty.every((o) => gotowe.includes(o.id)) ? 'gotowy' : ''}">${n.obraz}<span>${n.nazwa}</span><small>${n.opyty.filter((o) => gotowe.includes(o.id)).length} / ${n.opyty.length}</small></button>`).join('')}</div>
-      <div class="row">${e ? '<button class="maly" data-v="reset">Zacznij wszystko od nowa</button>' : ''}<a class="maly" href="rodzic.html">Dla dorosłych</a></div>`;
+    const gotowe = zrobione(), umie = etapy(), e = ETAPY.findIndex((_, i) => !umie.includes(i)); // e: pierwszy nieukończony, -1 gdy wszystkie gotowe
+    const etap = ([n, , , ik], i) => `<button class="etap ${umie.includes(i) ? 'gotowy' : ''} ${i === e ? 'teraz' : ''}" data-v="${i}"><b>${i + 1}</b>${img(ik)}<span>${n}</span></button>`;
+    const nauka = (n) => {
+      const ile = n.opyty.filter((o) => gotowe.includes(o.id)).length;
+      return `<button data-v="n${NAUKI.indexOf(n)}" style="--a:${n.kolor}" class="${ile === n.opyty.length ? 'gotowy' : ''}">${n.obraz}<span>${n.nazwa}</span><small>${ile} / ${n.opyty.length}</small></button>`;
+    };
+    stage.innerHTML = `<div class="mapa"><section class="uczy"><h2>${img('robot')}Alebob się uczy</h2><div>${ETAPY.map(etap).join('')}</div></section>
+      ${GRUPY.map(([id, nazwa, ik]) => `<section class="${id}"><h2>${img(ik)}${nazwa}</h2><div class="nauki">${NAUKI.filter((n) => n.grupa === id).map(nauka).join('')}</div></section>`).join('')}</div>
+      <div class="row">${umie.length ? '<button class="maly" data-v="reset">Zacznij wszystko od nowa</button>' : ''}<a class="maly" href="rodzic.html">Dla dorosłych</a></div>`;
     const c = choose();
-    if (!cicho) sayDo(c, ...(e < ETAPY.length ? ['map_r', 'map'] : ['map']));
+    if (!cicho) sayDo(c, ...(e >= 0 ? ['map_r', 'map'] : ['map']));
     let v = await c;
-    if (v === 'reset') { v = await ask('reset_q'); if (v === 'reset') { put(ETAP, 0); put(LAB, []); witaj(); return; } }
+    if (v === 'reset') { v = await ask('reset_q'); if (v === 'reset') { put(ETAP, []); put(LAB, []); witaj(); return; } }
     if (v[0] === 'n') { polka(+v[1]); return; }
     graj_etap(+v);
   });
@@ -536,7 +546,7 @@ function start() {
     if (m) pomiar(m[1]);
     else if (MISJE[misja]) graj_misje(misja);
     else if (nauka) nauka[2] ? graj_opyt(nauka[1] - 1, nauka[2] - 1) : polka(nauka[1] - 1);
-    else if (get(ETAP, 0) || location.hash === '#wszystko') mapa();
+    else if (etapy().length) mapa();
     else witaj();
   });
 }
