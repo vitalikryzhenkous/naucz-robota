@@ -1434,6 +1434,8 @@ async function graj(b, adres, numer) {
         await p.waitForSelector('.nauki', { timeout: 30000 });
         await p.waitForTimeout(900);
         await shot();
+        const ciasne = await p.$$eval('.mapa button, .mapa h2', (l) => l.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent));
+        if (ciasne.length) bledy.push(`napis nie mieści się na mapie: ${ciasne}`);
         await p.click(`[data-v=n${i}]`, { force: true });
         await p.waitForSelector('.polka');
         await p.waitForTimeout(1500);
