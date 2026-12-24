@@ -26,15 +26,18 @@ const ZASADA_F = [rys(kar(56, 40) + mon(40, 58) + str('M66 24h40m-9-9 9 9-9 9', 
 
 const KARTY = rys([['1', 14, 8, '#f472b6'], ['2', 64, 8, '#5df2a0'], ['4', 14, 50, '#ff7b3a'], ['8', 64, 50, '#29d3ff']].map(([n, x, y, k]) => `<rect x="${x}" y="${y}" width="42" height="34" rx="8" fill="#fdfcf7" stroke="#0b2b36" stroke-width="3"/><text x="${x + 21}" y="${y + 25}" text-anchor="middle" font-size="24" font-weight="800" fill="#0b2b36" font-family="Nunito,sans-serif">${n}</text>`).join(''));
 
+// Grupy półek na mapie: id, nazwa, obrazek.
+export const GRUPY = [['swiat', 'Jak działa świat', 'compass'], ['lamiglowki', 'Łamigłówki', 'game-die']];
+// Kolejność w NAUKI to adres (#lab-4), więc nowa półka idzie na koniec, a jej miejsce na mapie wybiera grupa.
 // Każde doświadczenie: id do zapisu wyniku, poziom od 1 do 3 gwiazdek.
 export const NAUKI = [
-  { nazwa: 'Fizyka', kolor: '#ff9a63', obraz: MONETA[1], opyty: [{ id: 'f1', nazwa: 'Moneta', poziom: 1, obraz: MONETA[1], graj: fizyka }, ...FIZYKA, ...FIZYKA2] },
-  { nazwa: 'Chemia', kolor: '#7be8ae', obraz: STOL_C[0], opyty: [{ id: 'c1', nazwa: 'Cukier', poziom: 1, obraz: STOL_C[0], graj: chemia }, ...CHEMIA, ...CHEMIA2] },
-  { nazwa: 'Matma', kolor: '#7bdcf5', obraz: KARTY, opyty: [{ id: 'm1', nazwa: 'Sztuczka', poziom: 1, obraz: KARTY, graj: matma }, ...MATMA, ...MATMA2] },
-  { nazwa: 'Ziemia', kolor: '#c9a7ff', obraz: MINERALY[0].obraz, opyty: [...MINERALY, ...PROMIENIE, ...SKAMIENIALOSCI, ...ZIEMIA2] },
-  { nazwa: 'Detektyw', kolor: '#ffd24a', obraz: DETEKTYW[0].obraz, opyty: DETEKTYW },
-  { nazwa: 'Kosmos', kolor: '#9db8ff', obraz: KOSMOS[1].obraz, opyty: KOSMOS },
-  { nazwa: 'Życie', kolor: '#ffb3c7', obraz: ZYCIE[2].obraz, opyty: ZYCIE },
+  { nazwa: 'Fizyka', grupa: 'swiat', kolor: '#ff9a63', obraz: MONETA[1], opyty: [{ id: 'f1', nazwa: 'Moneta', poziom: 1, obraz: MONETA[1], graj: fizyka }, ...FIZYKA, ...FIZYKA2] },
+  { nazwa: 'Chemia', grupa: 'swiat', kolor: '#7be8ae', obraz: STOL_C[0], opyty: [{ id: 'c1', nazwa: 'Cukier', poziom: 1, obraz: STOL_C[0], graj: chemia }, ...CHEMIA, ...CHEMIA2] },
+  { nazwa: 'Matma', grupa: 'lamiglowki', kolor: '#7bdcf5', obraz: KARTY, opyty: [{ id: 'm1', nazwa: 'Sztuczka', poziom: 1, obraz: KARTY, graj: matma }, ...MATMA, ...MATMA2] },
+  { nazwa: 'Ziemia', grupa: 'swiat', kolor: '#c9a7ff', obraz: MINERALY[0].obraz, opyty: [...MINERALY, ...PROMIENIE, ...SKAMIENIALOSCI, ...ZIEMIA2] },
+  { nazwa: 'Detektyw', grupa: 'lamiglowki', kolor: '#ffd24a', obraz: DETEKTYW[0].obraz, opyty: DETEKTYW },
+  { nazwa: 'Kosmos', grupa: 'swiat', kolor: '#9db8ff', obraz: KOSMOS[1].obraz, opyty: KOSMOS },
+  { nazwa: 'Życie', grupa: 'swiat', kolor: '#ffb3c7', obraz: ZYCIE[2].obraz, opyty: ZYCIE },
 ];
 
 export async function laboratorium(api, opyt, w) {
