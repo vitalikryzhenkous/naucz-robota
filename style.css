@@ -75,26 +75,8 @@ button.z{box-shadow:0 4px 0 #0004}button.z.sel{border-color:var(--orange)}button
 #okno{position:fixed;inset:0;background:#0b2b36fb;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:18px;z-index:9;overflow:auto}
 #okno p{color:#fff;max-width:520px;min-height:130px;font-size:19px;text-align:center;margin:0}
 .iskra{position:fixed;width:12px;height:12px;border-radius:3px;pointer-events:none;z-index:8}
-/* Alebob */
-#robo{cursor:pointer}#robo .usta,#robo .u{transform-box:fill-box;transform-origin:center}#robo .cialo,#robo .glowa,#robo .reka{transform-box:fill-box;transform-origin:center bottom}
-#robo .twarz,#robo .zrenice{transition:transform .12s}#robo .glowa{transform:rotate(var(--prz,0deg));transition:transform .2s}
-#robo .o,#robo .u,#robo .zet{display:none}
-#robo:not(.happy,.sad,.szok,.zez,.jezyk,.oczko,.spi) :is(.o-zwykle,.usta){display:block}
-#robo.happy :is(.o-szczescie,.u-usmiech),#robo.sad :is(.o-smutek,.usta),#robo.szok :is(.o-wielkie,.u-oo),#robo.zez :is(.o-zez,.u-fala),#robo.jezyk :is(.o-oczko,.u-jezyk),#robo.oczko :is(.o-oczko,.u-usmiech),#robo.spi :is(.o-sen,.u-oo,.zet){display:block}
-#robo.mowi .u{display:none}#robo.mowi .usta{display:block}
-#robo.szok svg{animation:podskok .35s}@keyframes podskok{40%{transform:translateY(-12px) scale(1.05)}}
-#robo.zez .glowa{animation:zawrot .5s infinite alternate ease-in-out}@keyframes zawrot{from{transform:rotate(-11deg)}to{transform:rotate(11deg)}}
-#robo.jezyk .glowa{transform:rotate(9deg)}#robo.oczko .glowa{transform:rotate(-7deg)}
-#robo.tanczy svg{animation:tan .4s infinite alternate}@keyframes tan{from{transform:rotate(-8deg) translateX(-7px)}to{transform:rotate(8deg) translateX(7px)}}
-#robo.spi .zet{animation:chrap 1.2s infinite}@keyframes chrap{from{transform:translateY(8px);opacity:0}50%{opacity:1}to{transform:translateY(-12px);opacity:0}}
-#robo .on{animation:mruga 4s infinite;transform-box:fill-box;transform-origin:center}@keyframes mruga{0%,94%,100%{transform:none}97%{transform:scaleY(.1)}}
-#robo.mowi .usta{animation:gada .22s infinite alternate}@keyframes gada{from{transform:scaleY(.35)}to{transform:scaleY(1.7)}}
-#robo.mowi .glowa{animation:kiwa .5s infinite alternate}@keyframes kiwa{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
-#robo.happy svg{animation:skacze .5s 3}@keyframes skacze{50%{transform:translateY(-18px)}}
-#robo.happy .reka{transform:rotate(180deg) translateY(-14px)}
-#robo.sad .glowa{transform:rotate(-10deg) translateY(4px)}
-#robo.mysli .on{animation:rozglada .7s infinite alternate}@keyframes rozglada{from{transform:translateX(-9px)}to{transform:translateX(9px)}}
-#robo.mysli .lampka,#robo.mowi .lampka{animation:lampka .3s infinite alternate}@keyframes lampka{to{fill:#ff3d3d}}
+/* Alebob: ruch i miny są w alebob.js */
+#robo{cursor:pointer;touch-action:none}
 /* karta zadania */
 .karta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;max-width:640px}
 .karta div{position:relative;background:var(--card);border-radius:22px;padding:18px 8px 12px;display:grid;justify-items:center;gap:8px;font-size:19px;text-align:center;animation:wskok .45s backwards}.karta div:nth-child(2){animation-delay:.25s}.karta div:nth-child(3){animation-delay:.5s}
