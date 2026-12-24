@@ -2,11 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { LINES } from '../lines.js';
+import { POZY } from '../alebob.js';
 const src = ['app.js', 'lab.js', 'fizyka.js', 'chemia.js', 'matma.js', 'historie.js', 'mineraly.js', 'promienie.js', 'skamienialosci.js', 'kosmos.js', 'alebob.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
 
 test('każda użyta kwestia istnieje, a robot ma jedno imię', () => {
   for (const [, id] of src.matchAll(/'((?:[a-z]\d?_|dom_|tell|map|intro)[a-z0-9_]*)'/g)) assert.ok(LINES[id], id);
   for (const id in LINES) assert.ok(!/\bRobo\b/.test(LINES[id].join(' ')), id);
+});
+test('każda mina, którą ustawia gra, ma pozę Aleboba', () => {
+  const miny = [...src.matchAll(/\bmina\(([^)]*)\)/g)].flatMap(([, a]) => [...a.matchAll(/'([a-z ]+)'/g)].flatMap(([, m]) => m.split(' ')));
+  assert.ok(miny.length > 20);
+  for (const m of miny) assert.ok(POZY[m], m);
 });
 test('sztuczka z kartami: suma wybranych kart daje każdą liczbę od 1 do 15', () => {
   for (let n = 1; n <= 15; n++) {
