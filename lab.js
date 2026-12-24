@@ -1,4 +1,4 @@
-// Trzy nauki, w każdej jeden pomysł: pokaz, zakład, próba palcem, nowy przypadek i pomyłka Aleboba.
+// Półki, na każdej jeden pomysł: pokaz, zakład, próba palcem, nowy przypadek i pomyłka Aleboba.
 import * as S from './sceny.js';
 import { rys, szkl, mon, kar, str, bus, ekr, kost, wodaz, wag } from './rysunki.js';
 import { FIZYKA } from './fizyka.js';
@@ -8,6 +8,7 @@ import { HISTORIE, opowiesc } from './historie.js';
 import { MINERALY } from './mineraly.js';
 import { PROMIENIE } from './promienie.js';
 import { SKAMIENIALOSCI } from './skamienialosci.js';
+import { DETEKTYW } from './detektyw.js';
 
 
 const MONETA = [rys(szkl(20, 40) + kar(58, 22) + mon(84, 17) + str('M92 44h18m-7-7 7 7-7 7')), rys(szkl(40, 38) + mon(60, 70) + str('M60 12v36m-8-8 8 8 8-8')), rys(szkl(40, 40) + mon(60, 24) + str('M40 24h-7M80 24h7'))];
@@ -25,6 +26,7 @@ export const NAUKI = [
   { nazwa: 'Chemia', kolor: '#7be8ae', obraz: STOL_C[0], opyty: [{ id: 'c1', nazwa: 'Cukier', poziom: 1, obraz: STOL_C[0], graj: chemia }, ...CHEMIA] },
   { nazwa: 'Matma', kolor: '#7bdcf5', obraz: KARTY, opyty: [{ id: 'm1', nazwa: 'Sztuczka', poziom: 1, obraz: KARTY, graj: matma }, ...MATMA] },
   { nazwa: 'Ziemia', kolor: '#c9a7ff', obraz: MINERALY[0].obraz, opyty: [...MINERALY, ...PROMIENIE, ...SKAMIENIALOSCI] },
+  { nazwa: 'Detektyw', kolor: '#ffd24a', obraz: DETEKTYW[0].obraz, opyty: DETEKTYW },
 ];
 
 export async function laboratorium(api, opyt, w) {
