@@ -75,8 +75,9 @@ button.z{box-shadow:0 4px 0 #0004}button.z.sel{border-color:var(--orange)}button
 #okno{position:fixed;inset:0;background:#0b2b36fb;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:14px;padding:18px;z-index:9;overflow:auto}
 #okno p{color:#fff;max-width:520px;min-height:130px;font-size:19px;text-align:center;margin:0}
 .iskra{position:fixed;width:12px;height:12px;border-radius:3px;pointer-events:none;z-index:8}
+#bubble:has(span:empty){visibility:hidden}
 /* Alebob: ruch i miny są w alebob.js */
-#robo{cursor:pointer;touch-action:none}
+#robo{position:relative;cursor:pointer;touch-action:none}
 /* karta zadania */
 .karta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;width:100%;max-width:640px}
 .karta div{position:relative;background:var(--card);border-radius:22px;padding:18px 8px 12px;display:grid;justify-items:center;gap:8px;font-size:19px;text-align:center;animation:wskok .45s backwards}.karta div:nth-child(2){animation-delay:.25s}.karta div:nth-child(3){animation-delay:.5s}

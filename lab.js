@@ -65,8 +65,8 @@ export async function laboratorium(api, opyt, w) {
   }
   async function werdykt(ok) {
     if (ok) S.konfetti();
-    mina(ok ? 'happy' : 'szok');
-    await say(ok ? 'z_tak' : 'z_nie');
+    mina(ok ? 'happy' : 'szok naprawa');
+    await Promise.all([say(ok ? 'z_tak' : 'z_nie'), sleep(ok ? 0 : 2600)]);
     mina();
   }
   // Prawdziwy opyt na stole: trzy obrazki i trzy monety do odklikania.
@@ -101,7 +101,10 @@ export async function laboratorium(api, opyt, w) {
     przyciski(DALEJ.replace('aria-label="Dalej"', 'aria-label="Pomiń historię"').replace('btn go', 'btn pomin'));
     S.scena(sc);
     klik(() => { dalej = 1; });
+    // Alebob przylatuje, zanim zacznie się opowieść
+    mina('przylot'); await Promise.race([sleep(1700), S.kiedy(() => dalej)]); mina();
     for (const [k, id] of h.linie.entries()) {
+      if (dalej) break;
       Object.assign(sc.stan, { k, t: 0 });
       zadanie(id);
       let gotowe = 0;

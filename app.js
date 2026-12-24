@@ -59,7 +59,10 @@ function gadka(id, m) {
   robo.className = `${m} mowi`;
   graj(id, () => { robo.className = ''; [b.className, sp.textContent] = stary; });
 }
-const { patrzNa } = ozyw(robo, { gadka, wolny, cisza: () => mierzy, dzwiek: (n) => sfx[n]() });
+// Przerwa: mapa, półka albo krok, na który dziecko ma czas. Historia, pokaz, otwarte pytanie i szukanie na obrazie (.licznik) to nie przerwa.
+const pauza = () => wolny() && !mierzy && (teraz === null || (!!stage.onclick && !LINES[last]?.[1].includes('?') && !stage.querySelector('.odp:not(:disabled),.nr:not(:disabled),[data-v=tak],.pomin,.tu,.licznik')));
+let naCel = null; // cel łapki w pokazie
+const { patrzNa } = ozyw(robo, { gadka, wolny, pauza, cisza: () => mierzy, cel: () => naCel ?? stage.querySelector('.tu:not(.odp)'), dzwiek: (n) => sfx[n](), iskry: () => iskry(robo, 14) });
 
 // Łapka pokazuje, gdzie dotknąć.
 async function lapka(cel) {
@@ -67,12 +70,14 @@ async function lapka(cel) {
   l.className = 'lapka';
   l.innerHTML = '<svg viewBox="0 0 40 56"><path d="M14 26V8q0-6 6-6t6 6v18q12 0 12 12v4q0 12-12 12h-8Q4 54 3 40l-1-8q0-6 6-5z" fill="#ffd9b8" stroke="#0b2b36" stroke-width="2.5" stroke-linejoin="round"/></svg>';
   document.body.append(l);
-  sprzatanie = () => l.remove();
+  naCel = cel;
+  sprzatanie = () => { naCel = null; l.remove(); };
   const x = b.left + b.width / 2 - 18, y = b.top + b.height * 0.6;
   l.animate([{ transform: `translate(${a.left + a.width / 2}px,${a.bottom}px)`, opacity: 0 }, { transform: `translate(${x}px,${y}px)`, opacity: 1, offset: 0.7 }, { transform: `translate(${x}px,${y}px) scale(.8)`, offset: 0.85 }, { transform: `translate(${x}px,${y}px)` }], { duration: 900, easing: 'ease-out', fill: 'forwards' });
   patrzNa(x, y);
   await sleep(850);
   sfx.klik();
+  naCel = null;
   l.remove();
 }
 // Karta zadania: cel, trzy kroki i znak „gotowe”. Głos czyta, obrazki pokazują.
@@ -150,7 +155,7 @@ async function skanuj(lista, ocen) {
   mina();
   return ok;
 }
-async function brawo(linia) { mina('happy'); sfx.wygrana(); iskry(); await say(linia); mina(); }
+async function brawo(linia) { mina('happy'); sfx.wygrana(); await say(linia); mina(); }
 
 /* ---------- etap 1: reguła ---------- */
 async function etap1(w) {
@@ -314,7 +319,7 @@ async function etap3(w) {
     stage.insertAdjacentHTML('beforeend', `<div class="row">${zle.slice(0, 3).map((k) => `<div class="wzor">${zw(k)}<b>≈</b>${zw(r.zgadnij(k).wzor)}</div>`).join('')}</div>
       <div class="row">${proby(hist, 8)}${n < 8 ? '<button class="btn" data-v="popraw">Popraw przykłady</button>' : ''}${ok || hist.length > 4 ? '<button class="btn go" data-v="dalej">Dalej</button>' : ''}</div>`);
     const wybor = choose();
-    if (ok) { mina('happy'); sfx.wygrana(); iskry(); sayDo(wybor, 'k3_happy', 'k3_ok'); } else {
+    if (ok) { mina('happy'); sfx.wygrana(); sayDo(wybor, 'k3_happy', 'k3_ok'); } else {
       mina('sad');
       const zlaEtykieta = dane.some((d) => d.lata !== Z[d.k].lata);
       sayDo(wybor, 'k3_sad', zlaEtykieta ? 'k3_label' : hist.length > 2 ? 'k3_hint' : 'k3_low');
@@ -422,12 +427,14 @@ function graj_opyt(i, k) {
     await laboratorium({ stage, say, ask, sleep, mina, sfx, pasek, patrzNa, wyjscie, choose, stoi: () => !okno.hidden, zadanie: (id) => { zadanie = id; } }, o, w);
     if (r !== run) return;
     save({ ...w, minuty: Math.round((Date.now() - t0) / 6000) / 10 });
+    const cala = () => NAUKI[i].opyty.every((x) => zrobione().includes(x.id)), byla = cala();
     put(LAB, [...new Set([...zrobione(), o.id])]);
-    polka(i, true);
+    polka(i, true, !byla && cala());
   });
 }
 // Półka jednej nauki: od dwóch do sześciu doświadczeń, od łatwych do trudnych. Wszystkie otwarte.
-function polka(i, cicho) {
+// taniec: właśnie skończona cała półka
+function polka(i, cicho, taniec) {
   teraz = null;
   zadanie = 'polka';
   nowy(async () => {
@@ -437,6 +444,7 @@ function polka(i, cicho) {
     stage.innerHTML = `<div class="polka" style="--a:${NAUKI[i].kolor}">${NAUKI[i].opyty.map((o, k) => `<button data-v="${k}" class="${z.includes(o.id) ? 'gotowy' : ''}">${o.obraz}<span>${o.nazwa}</span>${gwiazdki(o.poziom)}</button>`).join('')}</div>`;
     const c = choose();
     if (!cicho) say('polka');
+    if (taniec) { mina('happy tanczy'); sfx.wygrana(); iskry(robo, 30); sleep(3500).then(() => mina()); }
     graj_opyt(i, +await c);
   });
 }
