@@ -59,8 +59,8 @@ function gadka(id, m) {
   robo.className = `${m} mowi`;
   graj(id, () => { robo.className = ''; [b.className, sp.textContent] = stary; });
 }
-// Przerwa: mapa, półka albo krok, na który dziecko ma czas. Historia, pokaz i otwarte pytanie to nie przerwa.
-const pauza = () => wolny() && !mierzy && (teraz === null || (!!stage.onclick && !LINES[last]?.[1].includes('?') && !stage.querySelector('.odp:not(:disabled),.pomin,.tu')));
+// Przerwa: mapa, półka albo krok, na który dziecko ma czas. Historia, pokaz, otwarte pytanie i szukanie na obrazie (.licznik) to nie przerwa.
+const pauza = () => wolny() && !mierzy && (teraz === null || (!!stage.onclick && !LINES[last]?.[1].includes('?') && !stage.querySelector('.odp:not(:disabled),.pomin,.tu,.licznik')));
 let naCel = null; // cel łapki w pokazie
 const { patrzNa } = ozyw(robo, { gadka, wolny, pauza, cisza: () => mierzy, cel: () => naCel ?? stage.querySelector('.tu:not(.odp)'), dzwiek: (n) => sfx[n](), iskry: () => iskry(robo, 14) });
 
@@ -432,7 +432,7 @@ function graj_opyt(i, k) {
     polka(i, true, !byla && cala());
   });
 }
-// Półka jednej nauki: cztery albo sześć doświadczeń, od łatwych do trudnych. Wszystkie otwarte.
+// Półka jednej nauki: od dwóch do sześciu doświadczeń, od łatwych do trudnych. Wszystkie otwarte.
 // taniec: właśnie skończona cała półka
 function polka(i, cicho, taniec) {
   teraz = null;
@@ -506,7 +506,7 @@ const pomiar = (set) => nowy(async () => {
 /* ---------- start ---------- */
 function start() {
   const m = location.hash.match(/^#pomiar-([ab])$/);
-  const nauka = location.hash.match(/^#lab-([1-4])(?:-([1-6]))?$/);
+  const nauka = location.hash.match(/^#lab-([1-5])(?:-([1-6]))?$/);
   stage.innerHTML = `<h1 class="zdanie">Naucz robota</h1><button class="btn go" data-v="start">Start</button><a class="maly" href="rodzic.html">Dla dorosłych</a>`;
   $('#bubble').hidden = true;
   document.body.className = 'powitanie';
