@@ -117,7 +117,7 @@ export const LINES = {
   "g_las": ["r", "Hi, hi, hi! To łaskocze!"],
   "g_nos": ["r", "Ej! To mój nos! Chyba…"],
   "g_krec": ["r", "Uuu! Kręci mi się w antence!"],
-  "g_nuda": ["r", "Halo? Bo zaraz zasnę! Chrrr…"],
+  "g_nuda": ["r", "Halo? Kończy mi się bateria! Już się ładuję."],
   "g_widz": ["r", "Widzę cię! Mam oczy na baterie!"],
   "g_tan": ["r", "Patrz, tańczę! Bip, bop, bip!"],
   "p_1": ["n", "Książka spada szybko, a kartka powoli."],

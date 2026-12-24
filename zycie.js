@@ -334,7 +334,7 @@ async function dzioby(L) {
   ]) {
     Object.assign(DZ, { ptaki, jed: null, faza: '', kto: -1, gest: 1, dot: n, syte: [], zle: 0 });
     S.scena(karmnik());
-    przyciski(ptaki.map((d, i) => `<button class="btn" data-v="${i}" aria-label="${DZIOB[d].nz}">${rys(glowaSvg(d))}</button>`).join(''));
+    przyciski(ptaki.map((d, i) => `<button class="btn wybor" data-v="${i}" aria-label="${DZIOB[d].nz}">${rys(glowaSvg(d))}</button>`).join(''));
     klik((v) => daj(+v));
     for (const [i, typ] of dania.entries()) {
       pasek(0.36 + n * 0.22 + i * 0.07);
@@ -592,7 +592,7 @@ async function cmy(L) {
     let jest = 0;
     for (let r = 0; r < 3 && !jest; r++) {
       Object.assign(CM, { gest: 1, dot: r || proba });
-      przyciski('<button class="btn ow" data-v="l">Łap!</button>');
+      przyciski('<button class="btn ow wybor" data-v="l">Łap!</button>');
       if (proba) palec('l');
       klik(() => lap(widoczna()));
       if (!r) cel('b2_5');
@@ -616,7 +616,7 @@ async function cmy(L) {
   for (let ok = 0; !ok; ) {
     ustawCmy(5);
     CM.las = 0.5;
-    przyciski(`<button class="btn" data-v="1" aria-label="Jasny las">${PIEN(1)}</button><button class="btn" data-v="0" aria-label="Ciemny las">${PIEN(0)}</button>`);
+    przyciski(`<button class="btn wybor" data-v="1" aria-label="Jasny las">${PIEN(1)}</button><button class="btn wybor" data-v="0" aria-label="Ciemny las">${PIEN(0)}</button>`);
     let v = null;
     klik((q) => {
       v ??= +q;
@@ -1291,7 +1291,7 @@ async function plaster(L) {
   pasek(0.34);
   Object.assign(PM, { k: 'szesc', brak: 1, wloz: null, pok: 0 });
   S.scena(podloga());
-  const guziki = (l) => l.map((k) => `<button class="btn" data-v="${k}" aria-label="${NZ[k]}">${rys(figSvg(k))}</button>`).join('');
+  const guziki = (l) => l.map((k) => `<button class="btn wybor" data-v="${k}" aria-label="${NZ[k]}">${rys(figSvg(k))}</button>`).join('');
   przyciski(guziki(['kolo', 'piec', 'szesc']));
   klik((k) => {
     if (PM.wloz) return;
