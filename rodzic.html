@@ -115,6 +115,11 @@ table{border-collapse:collapse;width:100%;font-size:.92em}td,th{text-align:left;
 <p>Экран показывает расчёт, а не съёмку, поэтому настоящий опыт на столе важнее. Одного опыта за раз достаточно.</p>
 <p><a class="b" href="./#lab-1">Физика</a><a class="b" href="./#lab-2">Химия</a><a class="b" href="./#lab-3">Математика</a><a class="b" href="./#lab-4">Земля</a><a class="b" href="./#lab-5">Детектив</a><a class="b" href="./#lab-6">Космос</a><a class="b" href="./#lab-7">Жизнь</a></p>
 <p>В «Фальшивой монете» игра не выбирает монету заранее: после взвешивания фальшивая остаётся там, где подозреваемых больше. Поэтому угадать нельзя, а деление на три равные кучки выигрывает всегда. В «Алебоб рисует» робот смешивает картинки, это упрощение: настоящая программа учится на миллионах картинок и не хранит их кусочками.</p>
+<h2>Миссия «Lemoniada dla dziadka»</h2>
+<p>Проходите после опыта «Сахар», примерно 10 минут. Дедушке слишком сладко, но он не хочет обидеть Олю. Ребёнок замечает это по лицу, проверяет уверенный план Алебоба и исправляет его. Кубики в кувшине это модель: настоящий сахар в воде не виден. После миссии поговорите пять минут:</p>
+<ol><li>По чему было видно, что дедушке невкусно?</li><li>Как сказать Оле правду и не обидеть?</li><li>Бывало у тебя, что кажется точно, а проверка показала другое?</li></ol>
+<p>Дома хватит холодной воды, сахара и ложки. Лимон режет взрослый.</p>
+<p><a class="b" href="./#misja-1">Миссия</a></p>
 <h2>Вопрос после замера</h2>
 <p>В конце замера робот просит рассказать, что в работе пекаря (в замере Б: врача) сделает робот, а что человек. Слушайте, называет ли ребёнок задачи для обоих и объясняет ли почему. Запишите ответ сами: сайт его не сохраняет.</p>
 <h2>Результаты на этом устройстве</h2>
@@ -129,10 +134,10 @@ table{border-collapse:collapse;width:100%;font-size:.92em}td,th{text-align:left;
 <script type="module">
 const KEY='naucz-robota-2',r=document.getElementById('r');
 const OP={Moneta:'монета',Kartka:'лист и книга',Jajka:'два яйца',Rakieta:'шарик-ракета',Cukier:'сахар',Kolory:'цвет в воде',Kapusta:'капуста',Balon:'сода и уксус',Sztuczka:'фокус с карточками',Czekolada:'шоколадка','Wieże':'башни','Księżyc':'лист до Луны','Dwa zeszyty':'две тетради','Łódka':'лодка','Tajny mazak':'тайный фломастер','Pieprz ucieka':'перец убегает',Cykady:'цикады','Kwadrat z rogów':'квадрат из уголков'};
-const RU={wynik:'верно из 6',proby_reguly:'правило, верно из 8 по попыткам',bledy_liczby:'ошибок в чтении чисел',proby_treningu:'тренировка, верно из 8 по попыткам',stawki:'ставка ребёнка перед каждым тестом',zaklad:'первая ставка верна',minuty:'минут'};
+const RU={wynik:'верно из 6',proby_reguly:'правило, верно из 8 по попыткам',bledy_liczby:'ошибок в чтении чисел',proby_treningu:'тренировка, верно из 8 по попыткам',stawki:'ставка ребёнка перед каждым тестом',zaklad:'первая ставка верна',pewnosc:'уверенность до проверки, из 3',zmiany:'что менял',minuty:'минут'};
 const t=v=>typeof v==='boolean'?(v?'да':'нет'):Array.isArray(v)?v.join(' → '):String(v);
 function draw(){let d=[];try{d=JSON.parse(localStorage.getItem(KEY))||[]}catch{}
-r.replaceChildren(...(d.length?d.map(x=>{const e=document.createElement('div');e.className='rec';const h=document.createElement('b');h.textContent=`${new Date(x.kiedy).toLocaleString('ru')} · ${x.typ.replace('etap','этап').replace('pomiar','замер').replace('lab: Fizyka','физика').replace('lab: Chemia','химия').replace('lab: Matma','математика').replace(/, (\S+)$/,(_,n)=>', '+(OP[n]??n))}`;const u=document.createElement('ul');for(const k in RU)if(k in x){const l=document.createElement('li');l.textContent=`${RU[k]}: ${t(x[k])}`;u.append(l)}e.append(h,u);return e}):[document.createTextNode('Пока пусто.')]))}
+r.replaceChildren(...(d.length?d.map(x=>{const e=document.createElement('div');e.className='rec';const h=document.createElement('b');h.textContent=`${new Date(x.kiedy).toLocaleString('ru')} · ${x.typ.replace('etap','этап').replace('pomiar','замер').replace('misja: Lemoniada dla dziadka','миссия «Лимонад для дедушки»').replace('lab: Fizyka','физика').replace('lab: Chemia','химия').replace('lab: Matma','математика').replace(/, (\S+)$/,(_,n)=>', '+(OP[n]??n))}`;const u=document.createElement('ul');for(const k in RU)if(k in x){const l=document.createElement('li');l.textContent=`${RU[k]}: ${t(x[k])}`;u.append(l)}e.append(h,u);return e}):[document.createTextNode('Пока пусто.')]))}
 document.getElementById('del').onclick=()=>{try{localStorage.removeItem(KEY);localStorage.removeItem('naucz-robota-etap');localStorage.removeItem('naucz-robota-lab')}catch{}draw()};draw();
 </script>
 </body></html>

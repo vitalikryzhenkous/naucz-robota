@@ -1378,7 +1378,47 @@ function przebiegi(p, shot) {
     await kl('[data-v=dalej]');
   };
 
+  // Misja: 1 dobre odpowiedzi, 2 najpierw złe odpowiedzi i wszystkie pomyłki po drodze.
+  const misja = async (zle) => {
+    const kr = async (s) => { await el(s); await w(300); await shot(); await kl(s); };
+    await w(2200);
+    await shot();
+    if (zle) { await kr('[data-v=ok]:not(:disabled)'); await w(900); }
+    await kr('[data-v=fuj]');
+    await w(2600);
+    await shot();
+    await el('[data-v=jest]', 30000);
+    if (zle) { await kr('[data-v=nie]'); await w(1200); }
+    await kr('[data-v=jest]');
+    await w(900);
+    await shot();
+    await kr(zle ? '[data-v=tak]' : '[data-v=nie]:not(.opt)');
+    await kr(`[data-v="${zle ? 3 : 2}"]`);
+    await kr('[data-v=noc]');
+    await w(2200);
+    await shot();
+    await kr('[data-v=dalej]');
+    for (const x of zle ? ['czekam', 'cukier', 'woda', 'woda'] : ['woda', 'woda']) {
+      await kr(`[data-v=${x}]:not(:disabled)`);
+      await w(700);
+      await shot();
+    }
+    await el('[data-v=dziadek]');
+    if (zle) await kr('[data-v=robot]');
+    await kr('[data-v=dziadek]');
+    await w(1100);
+    await shot();
+    await w(2300);
+    await shot();
+    await kr('[data-v=dorosly]');
+    await w(300);
+    await shot();
+    await kl('.dor [data-v=zamknij]');
+    await kr('[data-v=dalej]');
+  };
+
   return async (klucz) => {
+    if (klucz < 0) return misja(klucz === -2);
     await G[klucz]();
     if (klucz % 10 !== 1 || klucz > 40) await kon();
   };
@@ -1407,7 +1447,7 @@ async function graj(b, adres, numer) {
     };
   });
   try {
-    await p.goto(`${adres}/${numer === 'mapa' ? '' : `#lab-${numer}`}`);
+    await p.goto(`${adres}/${numer === 'mapa' ? '' : numer.startsWith('misja') ? '#misja-1' : `#lab-${numer}`}`);
     await p.click('[data-v=start]', { force: true });
     if (numer === 'mapa') {
       // Każdy etap otwarty od razu, a ukończony trzeci nie zalicza pierwszego i drugiego. Dawny zapis (liczba) nadal działa.
@@ -1443,6 +1483,10 @@ async function graj(b, adres, numer) {
         await p.click('#mapa', { force: true });
       }
     } else {
+    if (numer.startsWith('misja')) {
+      await przebiegi(p, shot)(numer === 'misja-1' ? -1 : -2);
+      await p.waitForSelector('.nauki', { timeout: 15000 });
+    } else {
     await p.waitForSelector('.pomin', { timeout: 9000 });
     await p.waitForTimeout(400);
     await p.click('.pomin', { force: true });
@@ -1450,6 +1494,7 @@ async function graj(b, adres, numer) {
     await p.waitForSelector('.polka', { timeout: 15000 });
     await p.waitForTimeout(300);
     await shot();
+    }
     }
     if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) bledy.push('strona szersza niż ekran');
   } catch (e) {
@@ -1462,7 +1507,7 @@ async function graj(b, adres, numer) {
 }
 
 (async () => {
-  const wszystkie = ['mapa'].concat([1, 2, 3].flatMap((i) => [1, 2, 3, 4, 5, 6].map((x) => `${i}-${x}`)), [1, 2, 3, 4, 5, 6, 7, 8].map((x) => `4-${x}`), ['5-1', '5-2'], [6, 7].flatMap((i) => [1, 2, 3, 4].map((x) => `${i}-${x}`)));
+  const wszystkie = ['mapa'].concat([1, 2, 3].flatMap((i) => [1, 2, 3, 4, 5, 6].map((x) => `${i}-${x}`)), [1, 2, 3, 4, 5, 6, 7, 8].map((x) => `4-${x}`), ['5-1', '5-2'], [6, 7].flatMap((i) => [1, 2, 3, 4].map((x) => `${i}-${x}`)), ['misja-1', 'misja-1-zle']);
   const lista = process.argv.slice(2).length ? process.argv.slice(2) : wszystkie;
   fs.mkdirSync(ZRZUTY, { recursive: true });
   const s = await serwer(),
