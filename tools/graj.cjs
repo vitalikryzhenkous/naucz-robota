@@ -63,8 +63,11 @@ function przebiegi(p, shot) {
       i.value = 1;
       i.oninput({ target: i });
     });
+  // Pochwałę poznajemy po kwestii „…_tak”. Sama mina nie wystarczy: robot robi takie same grymasy z nudów.
+  const chwali = () => p.evaluate(() => /happy|szok/.test(document.querySelector('#robo').className) && /[^z]_tak\.mp3$/.test(window.__ost || ''));
   const hap = async () => {
-    const f = (v) => p.waitForFunction((v) => document.querySelector('#robo').className.includes('happy') === v, v, { timeout: 20000 });
+    const f = (v) =>
+      p.waitForFunction((v) => (document.querySelector('#robo').className.includes('happy') && /[^z]_tak\.mp3$/.test(window.__ost || '')) === v, v, { timeout: 20000 });
     await f(true);
     await shot();
     await f(false);
@@ -126,7 +129,7 @@ function przebiegi(p, shot) {
         for (let i = 0; i < 2 + r; i++) {
           if (await p.$(`.nr[data-v="${i}"]`)) await kl(`.nr[data-v="${i}"]`).catch(() => {});
           await w(350);
-          const go = await p.evaluate(() => document.querySelector('#robo').className.includes('happy'));
+          const go = await chwali();
           if (go) break;
         }
         await w(400);
@@ -217,7 +220,7 @@ function przebiegi(p, shot) {
         await kl(`[data-v="${i}"].go`);
         await w(1700);
         await shot();
-        if (await p.evaluate(() => document.querySelector('#robo').className.includes('happy'))) break;
+        if (await chwali()) break;
       }
       for (const s of [
         ['cytryna', 'cytryna'],
@@ -385,7 +388,9 @@ function przebiegi(p, shot) {
         await w(1500);
         await shot();
         let k = 0;
-        for (let i = 0; i < 14; i++) {
+        let gotowe = false;
+        await p.evaluate(() => (window.__ost = ''));
+        for (let i = 0; i < 14 && !gotowe; i++) {
           if (i === 0 && !n) {
             const [x, y] = await pkt(3 * 40, 300);
             await p.mouse.click(x, y);
@@ -397,9 +402,9 @@ function przebiegi(p, shot) {
             const [x, y] = await pkt((c - 3) * 40, 250);
             await p.mouse.click(x, y);
             await w(260);
+            if ((gotowe = await p.evaluate(() => /g1_tak|g_zas/.test(window.__ost)))) break;
           }
           if (i === 2) await shot();
-          if (await p.evaluate(() => /happy|szok/.test(document.querySelector('#robo').className))) break;
         }
         await shot();
       }
@@ -818,6 +823,138 @@ function przebiegi(p, shot) {
       await kl('[data-v=dalej]');
     },
   });
+  // Klika guzik obrotu, aż zadanie się uda (guzik znika albo zmienia się kwestia).
+  const obracaj = async (ile) => {
+    await p.waitForSelector('[data-v=o]:not([disabled])', { timeout: 25000 });
+    await w(500);
+    for (let i = 0; i < ile; i++) {
+      await kl('[data-v=o]');
+      await w(140);
+    }
+    await w(700);
+    await shot();
+    await p.waitForFunction(() => !document.querySelector('[data-v=o]'), null, { timeout: 9000 });
+  };
+  const strzel = async (sila) => {
+    await p.waitForSelector('.suwak input:not([disabled])', { timeout: 25000 });
+    await p.evaluate((v) => {
+      const i = document.querySelector('.suwak input');
+      i.value = v;
+      i.oninput({ target: i });
+    }, sila);
+    await w(300);
+    await kl('[data-v=p]');
+    await w(1500);
+    await shot();
+  };
+  Object.assign(G, {
+    61: async () => {
+      for (const ms of [2300, 4300, 3500]) {
+        await w(ms);
+        await shot();
+      }
+      await zak(0);
+      await w(1500);
+      await shot();
+      await el('[data-v=o]');
+      await w(600);
+      await shot();
+      // palcem po Ziemi: z nocy na dzień
+      const [x0, y0] = await pkt(22 + 80, 222);
+      await p.mouse.move(x0, y0);
+      await p.mouse.down();
+      for (let i = 1; i <= 12; i++) await p.mouse.move(...(await pkt(22 + 80 * Math.cos((-i * Math.PI) / 12), 222 + 80 * Math.sin((-i * Math.PI) / 12))));
+      await p.mouse.up();
+      await p.waitForFunction(() => !document.querySelector('[data-v=o]'), null, { timeout: 9000 });
+      await shot();
+      await el('[data-v=o]');
+      await w(500);
+      for (let i = 0; i < 3; i++) await kl('[data-v=o]'); // zachód: podpowiedź
+      await w(2600);
+      await shot();
+      await obracaj(6);
+      for (const v of [1, 3]) {
+        await el('.nr[data-v="2"]');
+        await w(500);
+        await kl(`.nr[data-v="${v}"]`);
+        await w(500);
+        await shot();
+      }
+      await w(2600);
+      await shot();
+    },
+    62: async () => {
+      await w(3000);
+      await shot();
+      await w(4500);
+      await shot();
+      await zak(0);
+      await w(1800);
+      await shot();
+      const [x, y] = await pkt(14 + 112, 218);
+      await el('[data-v=o]');
+      await w(500);
+      await p.mouse.move(x, y);
+      await p.mouse.down();
+      for (let i = 1; i <= 9; i++) await p.mouse.move(...(await pkt(14 + 112 * Math.cos((i * Math.PI) / 12), 218 + 112 * Math.sin((i * Math.PI) / 12))));
+      await w(200);
+      await shot();
+      await p.mouse.up();
+      await p.waitForFunction(() => !document.querySelector('[data-v=o]'), null, { timeout: 9000 });
+      await obracaj(2);
+      await obracaj(12);
+    },
+    63: async () => {
+      await w(1500);
+      await shot();
+      await w(2600);
+      await shot();
+      await zak(0);
+      await w(1800);
+      await shot();
+      await w(5500);
+      await shot();
+      for (const s of [3, 9, 7]) await strzel(s);
+      await p.waitForFunction(() => document.querySelector('.sila')?.textContent === '7' && !document.querySelector('.suwak input').disabled, null, { timeout: 25000 });
+      for (const s of [3, 5, 4]) await strzel(s);
+    },
+    64: async () => {
+      await w(1500);
+      await shot();
+      await w(2800);
+      await shot();
+      await zak(2);
+      await w(1700);
+      await shot();
+      await p.waitForSelector('.suwak input', { timeout: 25000 });
+      await w(500);
+      await shot();
+      await p.evaluate(() => {
+        const i = document.querySelector('.suwak input');
+        i.value = 0;
+        i.oninput({ target: i });
+      });
+      await w(1700);
+      await shot();
+      await w(5500);
+      await shot();
+      await p.waitForSelector('[data-v=o]', { timeout: 25000 });
+      for (const cel of ['lato', 'zima']) {
+        await p.waitForSelector('[data-v=o]', { timeout: 25000 });
+        await w(1500);
+        if (cel === 'lato') await shot();
+        const [x1, y1] = await pkt(-8 + (cel === 'lato' ? -138 : 138), 246);
+        await p.mouse.move(x1, y1);
+        await p.mouse.down();
+        await w(150);
+        await p.mouse.up();
+        await w(300);
+        await shot();
+        await p.waitForFunction(() => !document.querySelector('[data-v=o]'), null, { timeout: 9000 });
+      }
+      await w(1500);
+    },
+  });
   const kon = async () => {
     await el('.stol', 25000);
     await w(700);
@@ -901,7 +1038,7 @@ async function graj(b, adres, numer) {
     await p.goto(`${adres}/${numer === 'mapa' ? '' : numer.startsWith('misja') ? '#misja-1' : `#lab-${numer}`}`);
     await p.click('[data-v=start]', { force: true });
     if (numer === 'mapa') {
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 6; i++) {
         await p.waitForSelector('.nauki', { timeout: 30000 });
         await p.waitForTimeout(900);
         await shot();
@@ -936,7 +1073,7 @@ async function graj(b, adres, numer) {
 }
 
 (async () => {
-  const wszystkie = ['mapa'].concat([1, 2, 3].flatMap((i) => [1, 2, 3, 4].map((x) => `${i}-${x}`)), [1, 2, 3, 4, 5, 6].map((x) => `4-${x}`), ['5-1', '5-2'], ['misja-1', 'misja-1-zle']);
+  const wszystkie = ['mapa'].concat([1, 2, 3].flatMap((i) => [1, 2, 3, 4].map((x) => `${i}-${x}`)), [1, 2, 3, 4, 5, 6].map((x) => `4-${x}`), ['5-1', '5-2'], [1, 2, 3, 4].map((x) => `6-${x}`), ['misja-1', 'misja-1-zle']);
   const lista = process.argv.slice(2).length ? process.argv.slice(2) : wszystkie;
   fs.mkdirSync(ZRZUTY, { recursive: true });
   const s = await serwer(),
