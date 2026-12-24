@@ -282,7 +282,7 @@ async function falszywa(L, wy) {
   await sleep(500);
   L.zadanie('d3_robq');
   przyciski('<button class="btn" data-v="tak"><img src="img/check-mark-button.svg" alt="">Uda się</button><button class="btn" data-v="nie"><img src="img/cross-mark.svg" alt="">Nie uda się</button>');
-  const v = await L.ask('d3_robq');
+  const mial = (await L.ask('d3_robq')) === 'nie';
   przyciski('');
   // sprawdzamy na wadze: dwie na dwie i dalej dwie podejrzane
   F.zn = F.cel = 0;
@@ -291,8 +291,8 @@ async function falszywa(L, wy) {
   await wazenie(L, 2);
   skresl(F.m, 2);
   await say('d3_robw');
-  mina(v === 'nie' ? 'happy' : 'zez');
-  if (v === 'nie') S.konfetti();
+  mina(mial ? 'happy' : 'zez');
+  if (mial) S.konfetti();
   await say('d3_robok');
   mina();
   await koniec('d3_zas', 'd3_zyc', DOM_M, false, rekawiczka);

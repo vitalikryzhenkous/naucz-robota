@@ -59,7 +59,7 @@ function gadka(id, m) {
   robo.className = `${m} mowi`;
   graj(id, () => { robo.className = ''; [b.className, sp.textContent] = stary; });
 }
-const { patrzNa } = ozyw(robo, { gadka, wolny, cisza: () => mierzy });
+const { patrzNa } = ozyw(robo, { gadka, wolny, cisza: () => mierzy, dzwiek: (n) => sfx[n]() });
 
 // Łapka pokazuje, gdzie dotknąć.
 async function lapka(cel) {
@@ -404,7 +404,7 @@ function graj_etap(i) {
     sfx.wygrana();
     iskry(stage.firstChild, 30);
     await say(slowo);
-    if (i === ETAPY.length - 1) { stage.innerHTML = `<div class="slowo">${img('house')}${LINES.home[1]}</div>`; await say('home'); mina('happy'); await say('bye_r'); mina(); }
+    if (i === ETAPY.length - 1) { stage.innerHTML = `<div class="slowo">${img('house')}${LINES.home[1]}</div>`; await say('home'); mina('happy macha'); await say('bye_r'); mina(); }
     mapa();
   });
 }
@@ -460,7 +460,7 @@ function mapa(cicho) {
 }
 const witaj = () => nowy(async () => {
   $('#od-nowa').hidden = true;
-  mina('happy');
+  mina('happy macha');
   await say('intro_1');
   mina();
   await say('intro_2');
