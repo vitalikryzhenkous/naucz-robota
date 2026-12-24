@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { LINES } from '../lines.js';
-import { POZY } from '../alebob.js';
+import { sfx } from '../sfx.js';
+import { POZY, RUCHY } from '../alebob.js';
 const src = ['app.js', 'lab.js', 'fizyka.js', 'chemia.js', 'matma.js', 'historie.js', 'mineraly.js', 'promienie.js', 'skamienialosci.js', 'alebob.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
 
 test('każda użyta kwestia istnieje, a robot ma jedno imię', () => {
@@ -29,4 +30,16 @@ test('każda kwestia nowych doświadczeń jest użyta i ma nagranie', () => {
 test('42 złożenia kartki 0,1 mm sięgają Księżyca, 41 jeszcze nie', () => {
   assert.ok(0.0001 * 2 ** 42 > 384400000);
   assert.ok(0.0001 * 2 ** 41 < 384400000);
+});
+test('każda poza i zabawa daje liczby i istniejącą twarz, także w długiej ciszy i przy małym ekranie', () => {
+  const alebob = readFileSync(new URL('../alebob.js', import.meta.url), 'utf8');
+  const twarze = new Set([...alebob.matchAll(/data-[ou]="?(\w+)/g)].map((m) => m[1])), zero = () => new Proxy({}, { get: (o, k) => o[k] ?? 0 });
+  for (const [nazwa, f, dl] of [...Object.entries(POZY).map(([n, f]) => [n, f, 30]), ...Object.entries(RUCHY).map(([n, [d, f]]) => [n, f, d])]) {
+    for (let t = 0; t < dl; t += 0.05) {
+      const P = { twarz: ['zwykle', 'kreska'] };
+      f(t, P, { S: zero(), V: zero(), raz: (k, g) => g(), dzwiek: (d) => assert.ok(sfx[d], d), iskry: () => {}, doBrzegu: () => 100 });
+      for (const x of P.twarz) assert.ok(!x || twarze.has(x), `${nazwa}: ${x}`);
+      for (const [k, v] of Object.entries(P)) if (typeof v === 'number') assert.ok(Number.isFinite(v), `${nazwa}: ${k}`);
+    }
+  }
 });
