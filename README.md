@@ -1,6 +1,6 @@
 # Naucz robota
 
-Gra głosowa po polsku dla dziecka około 8 lat o tym, jak działa AI. Robot nazywa się Alebob. Trzy etapy: reguła, dane, trening i test. Do tego laboratorium: fizyka, chemia i matma po cztery doświadczenia oraz Ziemia z sześcioma (minerały, promieniowanie, skamieniałości). Każda nauka ma jedną zasadę, a doświadczenie od jednej do trzech gwiazdek. Bez serwera, kont, analityki i żywego AI.
+Gra głosowa po polsku dla dziecka około 8 lat o tym, jak działa AI. Robot nazywa się Alebob. Trzy etapy: reguła, dane, trening i test. Do tego laboratorium: fizyka, chemia i matma po cztery doświadczenia oraz Ziemia z sześcioma (minerały, promieniowanie, skamieniałości) i Kosmos z czterema. Każda nauka ma jedną zasadę, a doświadczenie od jednej do trzech gwiazdek. Bez serwera, kont, analityki i żywego AI.
 
 - `robot.js` — zwierzęta jako liczby i klasyfikator: najbliższy przykład, przy sprzecznych przykładach „nie wiem”.
 - `app.js` — mapa, etapy, pomoc „?”, pomiary A/B (`#pomiar-a`, `#pomiar-b`), wszystkie etapy otwarte: `#wszystko`.
@@ -8,6 +8,7 @@ Gra głosowa po polsku dla dziecka około 8 lat o tym, jak działa AI. Robot naz
 - `lab.js` — półka doświadczeń (`NAUKI`), wspólne narzędzia i trzy pierwsze lekcje. Adres: `#lab-1` to półka fizyki, `#lab-1-3` jej trzecie doświadczenie.
 - `fizyka.js`, `chemia.js`, `matma.js` — po trzy doświadczenia: scena na płótnie i przebieg. Nowe doświadczenie to wpis `{ id, nazwa, poziom, obraz, graj }`.
 - `mineraly.js`, `promienie.js`, `skamienialosci.js` — nauka o Ziemi, po dwa doświadczenia razem z historią (pole `historia`). Promieniowanie jest tylko na ekranie, w domu zostają latarka i monety.
+- `kosmos.js` — dzień i noc, fazy Księżyca, armata Newtona, pory roku. Rozmiary i odległości są umyślnie nieprawdziwe.
 - `historie.js` — krótka zabawna historia przed każdym doświadczeniem (rysunek i kolejność kwestii `x_…`). Legendy mówią o sobie „podobno” albo „legenda”.
 - `rysunki.js` — małe rysunki SVG do odpowiedzi i kafelków.
 - `sceny.js` — rysunek i rachunek ruchu na płótnie. To model, nie nagranie doświadczenia.

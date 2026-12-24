@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { LINES } from '../lines.js';
-const src = ['app.js', 'lab.js', 'fizyka.js', 'chemia.js', 'matma.js', 'historie.js', 'mineraly.js', 'promienie.js', 'skamienialosci.js', 'alebob.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
+const src = ['app.js', 'lab.js', 'fizyka.js', 'chemia.js', 'matma.js', 'historie.js', 'mineraly.js', 'promienie.js', 'skamienialosci.js', 'kosmos.js', 'alebob.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
 
 test('każda użyta kwestia istnieje, a robot ma jedno imię', () => {
   for (const [, id] of src.matchAll(/'((?:[a-z]\d?_|dom_|tell|map|intro)[a-z0-9_]*)'/g)) assert.ok(LINES[id], id);
@@ -17,10 +17,17 @@ test('sztuczka z kartami: suma wybranych kart daje każdą liczbę od 1 do 15', 
 test('każda kwestia nowych doświadczeń jest użyta i ma nagranie', () => {
   for (const id in LINES) {
     assert.ok(existsSync(new URL(`../audio/${id}.mp3`, import.meta.url)), id);
-    if (/^([pjrkhsdulx]_|g\d?_|dom_)/.test(id)) assert.ok(src.includes(`'${id}'`), id);
+    if (/^([pjrkhsdulx]_|[ag]\d?_|dom_)/.test(id)) assert.ok(src.includes(`'${id}'`), id);
   }
 });
 test('42 złożenia kartki 0,1 mm sięgają Księżyca, 41 jeszcze nie', () => {
   assert.ok(0.0001 * 2 ** 42 > 384400000);
   assert.ok(0.0001 * 2 ** 41 < 384400000);
+});
+test('armata Newtona: słabe strzały spadają coraz dalej, średnie krążą, najmocniejszy ucieka', async () => {
+  globalThis.matchMedia = () => ({ matches: false });
+  const { SILY, strzal } = await import('../kosmos.js');
+  const w = SILY.map((_, i) => strzal(i + 1));
+  assert.deepEqual(w.map((x) => x.wynik), ['spadla', 'spadla', 'spadla', 'spadla', 'spadla', 'orbita', 'orbita', 'orbita', 'uciekla']);
+  for (let i = 1; i < 5; i++) assert.ok(w[i].obr - w[i - 1].obr > 0.1, `siła ${i + 1} ma spaść wyraźnie dalej niż ${i}`);
 });
