@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { LINES } from '../lines.js';
+import { rowno, zwaz, skresl } from '../podejrzane.js';
 import { POZY } from '../alebob.js';
-const src = ['app.js', 'lab.js', 'fizyka.js', 'chemia.js', 'matma.js', 'historie.js', 'mineraly.js', 'promienie.js', 'skamienialosci.js', 'kosmos.js', 'zycie.js', 'fizyka2.js', 'chemia2.js', 'matma2.js', 'ziemia2.js', 'alebob.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
+const src = ['app.js', 'lab.js', 'fizyka.js', 'chemia.js', 'matma.js', 'historie.js', 'mineraly.js', 'promienie.js', 'skamienialosci.js', 'detektyw.js', 'kosmos.js', 'zycie.js', 'fizyka2.js', 'chemia2.js', 'matma2.js', 'ziemia2.js', 'alebob.js'].map((f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
 
 test('każda użyta kwestia istnieje, a robot ma jedno imię', () => {
   for (const [, id] of src.matchAll(/'((?:[a-z]\d?_|dom_|tell|map|intro)[a-z0-9_]*)'/g)) assert.ok(LINES[id], id);
@@ -23,12 +24,30 @@ test('sztuczka z kartami: suma wybranych kart daje każdą liczbę od 1 do 15', 
 test('każda kwestia nowych doświadczeń jest użyta i ma nagranie', () => {
   for (const id in LINES) {
     assert.ok(existsSync(new URL(`../audio/${id}.mp3`, import.meta.url)), id);
-    if (/^([pjrkhsdulx]_|[abg]\d?_|[fcm][56]_|dom_)/.test(id)) assert.ok(src.includes(`'${id}'`), id);
+    if (/^([pjrkhsdulx]_|[abdg]\d_|[fcm][56]_|x_[a-z]\d|[ab]_|dom_)/.test(id)) assert.ok(src.includes(`'${id}'`), id);
   }
 });
 test('42 złożenia kartki 0,1 mm sięgają Księżyca, 41 jeszcze nie', () => {
   assert.ok(0.0001 * 2 ** 42 > 384400000);
   assert.ok(0.0001 * 2 ** 41 < 384400000);
+});
+// Najgorszy przypadek: ile podejrzanych zostaje, gdy w każdym ważeniu na szalkach leży po tyle podejrzanych, ile podano.
+const zostaje = (n, ...plan) => {
+  const m = Array.from({ length: n }, () => ({ g: 0, out: 0 }));
+  for (const ile of plan) {
+    m.forEach((x) => { x.g = 0; });
+    const p = m.filter((x) => !x.out);
+    p.slice(0, ile).forEach((x) => { x.g = 1; });
+    p.slice(ile, 2 * ile).forEach((x) => { x.g = 2; });
+    assert.ok(rowno(m));
+    skresl(m, zwaz(m));
+  }
+  return m.filter((x) => !x.out).length;
+};
+test('dziewięć monet i dwa ważenia: wygrywa tylko podział po trzy', () => {
+  assert.equal(zostaje(3, 1), 1);
+  assert.equal(zostaje(9, 3, 1), 1);
+  for (const a of [1, 2, 4]) for (const b of [1, 2]) assert.ok(zostaje(9, a, b) > 1, `${a} i ${b}`);
 });
 test('armata Newtona: słabe strzały spadają coraz dalej, średnie krążą, najmocniejszy ucieka', async () => {
   globalThis.matchMedia = () => ({ matches: false });
