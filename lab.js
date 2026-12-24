@@ -10,6 +10,10 @@ import { PROMIENIE } from './promienie.js';
 import { SKAMIENIALOSCI } from './skamienialosci.js';
 import { KOSMOS } from './kosmos.js';
 import { ZYCIE } from './zycie.js';
+import { FIZYKA2 } from './fizyka2.js';
+import { CHEMIA2 } from './chemia2.js';
+import { MATMA2 } from './matma2.js';
+import { ZIEMIA2 } from './ziemia2.js';
 
 
 const MONETA = [rys(szkl(20, 40) + kar(58, 22) + mon(84, 17) + str('M92 44h18m-7-7 7 7-7 7')), rys(szkl(40, 38) + mon(60, 70) + str('M60 12v36m-8-8 8 8 8-8')), rys(szkl(40, 40) + mon(60, 24) + str('M40 24h-7M80 24h7'))];
@@ -23,10 +27,10 @@ const KARTY = rys([['1', 14, 8, '#f472b6'], ['2', 64, 8, '#5df2a0'], ['4', 14, 5
 
 // Każde doświadczenie: id do zapisu wyniku, poziom od 1 do 3 gwiazdek.
 export const NAUKI = [
-  { nazwa: 'Fizyka', kolor: '#ff9a63', obraz: MONETA[1], opyty: [{ id: 'f1', nazwa: 'Moneta', poziom: 1, obraz: MONETA[1], graj: fizyka }, ...FIZYKA] },
-  { nazwa: 'Chemia', kolor: '#7be8ae', obraz: STOL_C[0], opyty: [{ id: 'c1', nazwa: 'Cukier', poziom: 1, obraz: STOL_C[0], graj: chemia }, ...CHEMIA] },
-  { nazwa: 'Matma', kolor: '#7bdcf5', obraz: KARTY, opyty: [{ id: 'm1', nazwa: 'Sztuczka', poziom: 1, obraz: KARTY, graj: matma }, ...MATMA] },
-  { nazwa: 'Ziemia', kolor: '#c9a7ff', obraz: MINERALY[0].obraz, opyty: [...MINERALY, ...PROMIENIE, ...SKAMIENIALOSCI] },
+  { nazwa: 'Fizyka', kolor: '#ff9a63', obraz: MONETA[1], opyty: [{ id: 'f1', nazwa: 'Moneta', poziom: 1, obraz: MONETA[1], graj: fizyka }, ...FIZYKA, ...FIZYKA2] },
+  { nazwa: 'Chemia', kolor: '#7be8ae', obraz: STOL_C[0], opyty: [{ id: 'c1', nazwa: 'Cukier', poziom: 1, obraz: STOL_C[0], graj: chemia }, ...CHEMIA, ...CHEMIA2] },
+  { nazwa: 'Matma', kolor: '#7bdcf5', obraz: KARTY, opyty: [{ id: 'm1', nazwa: 'Sztuczka', poziom: 1, obraz: KARTY, graj: matma }, ...MATMA, ...MATMA2] },
+  { nazwa: 'Ziemia', kolor: '#c9a7ff', obraz: MINERALY[0].obraz, opyty: [...MINERALY, ...PROMIENIE, ...SKAMIENIALOSCI, ...ZIEMIA2] },
   { nazwa: 'Kosmos', kolor: '#9db8ff', obraz: KOSMOS[1].obraz, opyty: KOSMOS },
   { nazwa: 'Życie', kolor: '#ffb3c7', obraz: ZYCIE[2].obraz, opyty: ZYCIE },
 ];
