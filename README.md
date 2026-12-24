@@ -10,6 +10,7 @@ Gra głosowa po polsku dla dziecka około 8 lat o tym, jak działa AI. Robot naz
 - `mineraly.js`, `promienie.js`, `skamienialosci.js` — nauka o Ziemi, po dwa doświadczenia razem z historią (pole `historia`). Promieniowanie jest tylko na ekranie, w domu zostają latarka i monety.
 - `detektyw.js` — dwa zadania detektywistyczne razem z historią; `podejrzane.js` — reguły zagadki z monetami, bez rysunku.
 - `historie.js` — krótka zabawna historia przed każdym doświadczeniem (rysunek i kolejność kwestii `x_…`). Legendy mówią o sobie „podobno” albo „legenda”.
+- `misje.js` — misje: dziecko pomaga człowiekowi, sprawdza pewny plan Aleboba i go poprawia. `lemoniada.js` — rachunek cukru i wody, bez rysunku. Adres `#misja-1`, na mapie jej nie ma do próby z dzieckiem.
 - `rysunki.js` — małe rysunki SVG do odpowiedzi i kafelków.
 - `sceny.js` — rysunek i rachunek ruchu na płótnie. To model, nie nagranie doświadczenia.
 - `sfx.js` — dźwięki z Web Audio.
@@ -18,7 +19,7 @@ Gra głosowa po polsku dla dziecka około 8 lat o tym, jak działa AI. Robot naz
 
 Gra: https://vitalikryzhenkous.github.io/naucz-robota/ · dla dorosłych: https://vitalikryzhenkous.github.io/naucz-robota/rodzic.html
 
-Uruchomienie: `python3 -m http.server`, potem http://localhost:8000. Testy: `npm test`. Przejście doświadczeń w przeglądarce: `node tools/graj.cjs`. Gra w jednym pliku: `python3 tools/makieta.py PLIK.html`.
+Uruchomienie: `python3 -m http.server`, potem http://localhost:8000. Testy: `npm test`. Przejście doświadczeń w przeglądarce: `node tools/graj.cjs`. Gra w jednym pliku: `python3 tools/makieta.py PLIK.html`, od razu z misją: dopisz `misja-1`.
 
 Zasady pracy, produkt i decyzje (po rosyjsku): `CLAUDE.md`, `docs/`.
 

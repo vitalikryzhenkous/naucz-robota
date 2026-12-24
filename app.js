@@ -3,6 +3,7 @@ import { LINES } from './lines.js';
 import { sfx, wlacz } from './sfx.js';
 import { ozyw } from './alebob.js';
 import { NAUKI, laboratorium } from './lab.js';
+import { MISJE } from './misje.js';
 
 const $ = (s) => document.querySelector(s);
 const stage = $('#stage'), okno = $('#okno'), robo = $('#robo');
@@ -426,6 +427,21 @@ function graj_opyt(i, k) {
     polka(i, true);
   });
 }
+// Misja: pomoc człowiekowi. Na razie tylko pod adresem #misja-1, przed próbą z dzieckiem nie ma jej na mapie.
+function graj_misje(k) {
+  teraz = `m${k}`;
+  nowy(async () => {
+    pasek(0);
+    $('#od-nowa').hidden = false;
+    document.body.classList.add('lab');
+    const o = MISJE[k], w = { typ: `misja: ${o.nazwa}` }, t0 = Date.now(), r = run;
+    const wyjscie = (f) => { sprzatanie = () => { f(); document.body.classList.remove('lab'); }; };
+    await laboratorium({ stage, say, ask, sleep, mina, sfx, pasek, patrzNa, wyjscie, choose, stoi: () => !okno.hidden, zadanie: (id) => { zadanie = id; } }, o, w);
+    if (r !== run) return;
+    save({ ...w, minuty: Math.round((Date.now() - t0) / 6000) / 10 });
+    mapa();
+  });
+}
 // Półka jednej nauki: od dwóch do sześciu doświadczeń, od łatwych do trudnych. Wszystkie otwarte.
 function polka(i, cicho) {
   teraz = null;
@@ -499,6 +515,7 @@ const pomiar = (set) => nowy(async () => {
 function start() {
   const m = location.hash.match(/^#pomiar-([ab])$/);
   const nauka = location.hash.match(/^#lab-([1-5])(?:-([1-6]))?$/);
+  const misja = location.hash.match(/^#misja-([1-9])$/)?.[1] - 1;
   stage.innerHTML = `<h1 class="zdanie">Naucz robota</h1><button class="btn go" data-v="start">Start</button><a class="maly" href="rodzic.html">Dla dorosłych</a>`;
   $('#bubble').hidden = true;
   document.body.className = 'powitanie';
@@ -508,6 +525,7 @@ function start() {
     $('header').hidden = $('#bubble').hidden = false;
     robo.className = '';
     if (m) pomiar(m[1]);
+    else if (MISJE[misja]) graj_misje(misja);
     else if (nauka) nauka[2] ? graj_opyt(nauka[1] - 1, nauka[2] - 1) : polka(nauka[1] - 1);
     else if (get(ETAP, 0) || location.hash === '#wszystko') mapa();
     else witaj();
@@ -515,7 +533,7 @@ function start() {
 }
 $('#bubble').onclick = () => { if (last) { const r = run, id = last; stopTalk(); if (r === run) setTimeout(() => { if (r === run && player.paused) say(id); }, 60); } };
 $('#mapa').onclick = () => { sfx.klik(); mapa(true); };
-$('#od-nowa').onclick = () => { sfx.klik(); if (typeof teraz === 'string') graj_opyt(+teraz[1], +teraz[3]); else if (teraz !== null) graj_etap(teraz); };
+$('#od-nowa').onclick = () => { sfx.klik(); if (teraz?.[0] === 'm') graj_misje(+teraz[1]); else if (typeof teraz === 'string') graj_opyt(+teraz[1], +teraz[3]); else if (teraz !== null) graj_etap(teraz); };
 
 // Pomoc zatrzymuje etap: następna kwestia czeka na zamknięcie okna.
 const POMOC = [['?', 'Co mam teraz zrobić?', 'compass'], ['h_ai', 'Co to jest AI?', 'graduation-cap'], ['h_robo', 'Jak działa Alebob?', 'gear'], ['h_po', 'Po co uczymy robota?', 'robot']];
