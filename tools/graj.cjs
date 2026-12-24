@@ -63,8 +63,11 @@ function przebiegi(p, shot) {
       i.value = 1;
       i.oninput({ target: i });
     });
+  // Pochwałę poznajemy po kwestii „…_tak”. Sama mina nie wystarczy: robot robi takie same grymasy z nudów.
+  const chwali = () => p.evaluate(() => /happy|szok/.test(document.querySelector('#robo').className) && /[^z]_tak\.mp3$/.test(window.__ost || ''));
   const hap = async () => {
-    const f = (v) => p.waitForFunction((v) => document.querySelector('#robo').className.includes('happy') === v, v, { timeout: 20000 });
+    const f = (v) =>
+      p.waitForFunction((v) => (document.querySelector('#robo').className.includes('happy') && /[^z]_tak\.mp3$/.test(window.__ost || '')) === v, v, { timeout: 20000 });
     await f(true);
     await shot();
     await f(false);
@@ -126,7 +129,7 @@ function przebiegi(p, shot) {
         for (let i = 0; i < 2 + r; i++) {
           if (await p.$(`.nr[data-v="${i}"]`)) await kl(`.nr[data-v="${i}"]`).catch(() => {});
           await w(350);
-          const go = await p.evaluate(() => document.querySelector('#robo').className.includes('happy'));
+          const go = await chwali();
           if (go) break;
         }
         await w(400);
@@ -217,7 +220,7 @@ function przebiegi(p, shot) {
         await kl(`[data-v="${i}"].go`);
         await w(1700);
         await shot();
-        if (await p.evaluate(() => document.querySelector('#robo').className.includes('happy'))) break;
+        if (await chwali()) break;
       }
       for (const s of [
         ['cytryna', 'cytryna'],
@@ -385,7 +388,9 @@ function przebiegi(p, shot) {
         await w(1500);
         await shot();
         let k = 0;
-        for (let i = 0; i < 14; i++) {
+        let gotowe = false;
+        await p.evaluate(() => (window.__ost = ''));
+        for (let i = 0; i < 14 && !gotowe; i++) {
           if (i === 0 && !n) {
             const [x, y] = await pkt(3 * 40, 300);
             await p.mouse.click(x, y);
@@ -397,9 +402,9 @@ function przebiegi(p, shot) {
             const [x, y] = await pkt((c - 3) * 40, 250);
             await p.mouse.click(x, y);
             await w(260);
+            if ((gotowe = await p.evaluate(() => /g1_tak|g_zas/.test(window.__ost)))) break;
           }
           if (i === 2) await shot();
-          if (await p.evaluate(() => /happy|szok/.test(document.querySelector('#robo').className))) break;
         }
         await shot();
       }
