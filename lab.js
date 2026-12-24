@@ -10,6 +10,7 @@ import { PROMIENIE } from './promienie.js';
 import { SKAMIENIALOSCI } from './skamienialosci.js';
 import { DETEKTYW } from './detektyw.js';
 import { KOSMOS } from './kosmos.js';
+import { ZYCIE } from './zycie.js';
 
 
 const MONETA = [rys(szkl(20, 40) + kar(58, 22) + mon(84, 17) + str('M92 44h18m-7-7 7 7-7 7')), rys(szkl(40, 38) + mon(60, 70) + str('M60 12v36m-8-8 8 8 8-8')), rys(szkl(40, 40) + mon(60, 24) + str('M40 24h-7M80 24h7'))];
@@ -29,6 +30,7 @@ export const NAUKI = [
   { nazwa: 'Ziemia', kolor: '#c9a7ff', obraz: MINERALY[0].obraz, opyty: [...MINERALY, ...PROMIENIE, ...SKAMIENIALOSCI] },
   { nazwa: 'Detektyw', kolor: '#ffd24a', obraz: DETEKTYW[0].obraz, opyty: DETEKTYW },
   { nazwa: 'Kosmos', kolor: '#9db8ff', obraz: KOSMOS[1].obraz, opyty: KOSMOS },
+  { nazwa: 'Życie', kolor: '#ffb3c7', obraz: ZYCIE[2].obraz, opyty: ZYCIE },
 ];
 
 export async function laboratorium(api, opyt, w) {
@@ -65,8 +67,8 @@ export async function laboratorium(api, opyt, w) {
   }
   async function werdykt(ok) {
     if (ok) S.konfetti();
-    mina(ok ? 'happy' : 'szok');
-    await say(ok ? 'z_tak' : 'z_nie');
+    mina(ok ? 'happy' : 'szok naprawa');
+    await Promise.all([say(ok ? 'z_tak' : 'z_nie'), sleep(ok ? 0 : 2600)]);
     mina();
   }
   // Prawdziwy opyt na stole: trzy obrazki i trzy monety do odklikania.
@@ -101,7 +103,10 @@ export async function laboratorium(api, opyt, w) {
     przyciski(DALEJ.replace('aria-label="Dalej"', 'aria-label="Pomiń historię"').replace('btn go', 'btn pomin'));
     S.scena(sc);
     klik(() => { dalej = 1; });
+    // Alebob przylatuje, zanim zacznie się opowieść
+    mina('przylot'); await Promise.race([sleep(1700), S.kiedy(() => dalej)]); mina();
     for (const [k, id] of h.linie.entries()) {
+      if (dalej) break;
       Object.assign(sc.stan, { k, t: 0 });
       zadanie(id);
       let gotowe = 0;

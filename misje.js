@@ -274,7 +274,7 @@ async function lemoniada(L, wy) {
     pasek(n / 6);
     stage.querySelectorAll('.misja li').forEach((li, i) => { li.className = i < n ? 'jest' : i === n ? 'teraz' : ''; });
   };
-  const odpowiedzi = (lista) => przyciski(`<div class="odpm">${lista.map(([v, ob, t]) => `<button class="opt" data-v="${v}">${ob}<span>${t}</span></button>`).join('')}</div>`);
+  const odpowiedzi = (lista) => przyciski(`<div class="odpm wybor">${lista.map(([v, ob, t]) => `<button class="opt" data-v="${v}">${ob}<span>${t}</span></button>`).join('')}</div>`);
   // Pytanie do skutku: zła odpowiedź gaśnie, a podpowiedź mówi, na co popatrzeć.
   const pytaj = async (id, lista, dobra, nie) => {
     zadanie(id);
@@ -397,7 +397,7 @@ async function lemoniada(L, wy) {
   sfx.dobrze();
   await say('mi1_zie');
   zadanie('mi1_kto');
-  przyciski(`<button class="btn" data-v="dziadek">${DZIADEK}Dziadek</button><button class="btn" data-v="robot"><img src="img/robot.svg" alt="">Alebob</button>`);
+  przyciski(`<button class="btn wybor" data-v="dziadek">${DZIADEK}Dziadek</button><button class="btn" data-v="robot"><img src="img/robot.svg" alt="">Alebob</button>`);
   v = await ask('mi1_kto');
   while (v !== 'dziadek') {
     L.akc.querySelector('[data-v=robot]').disabled = true;
