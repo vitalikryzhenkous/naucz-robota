@@ -432,7 +432,7 @@ function graj_opyt(i, k) {
     polka(i, true, !byla && cala());
   });
 }
-// Półka jednej nauki: od dwóch do sześciu doświadczeń, od łatwych do trudnych. Wszystkie otwarte.
+// Półka jednej nauki: od dwóch do ośmiu doświadczeń, gwiazdki mówią, które są trudniejsze. Wszystkie otwarte.
 // taniec: właśnie skończona cała półka
 function polka(i, cicho, taniec) {
   teraz = null;

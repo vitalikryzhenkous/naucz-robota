@@ -6,7 +6,7 @@ import { lin, gladko, kreska, ludek, robocik, chmurka, pokoj, trawa } from './hi
 import { pisz } from './matma.js';
 const { K, clamp } = S;
 const PI = Math.PI;
-const linia = (c, k, w, f, kreski = []) => {
+export const linia = (c, k, w, f, kreski = []) => {
   c.strokeStyle = k;
   c.lineWidth = w;
   c.lineCap = c.lineJoin = 'round';
@@ -16,7 +16,7 @@ const linia = (c, k, w, f, kreski = []) => {
   c.stroke();
   c.setLineDash([]);
 };
-const zaokr = (c, k, w, f) => {
+export const zaokr = (c, k, w, f) => {
   c.fillStyle = k;
   c.beginPath();
   f();
