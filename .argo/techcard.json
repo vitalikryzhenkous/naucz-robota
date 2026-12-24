@@ -1,5 +1,5 @@
 {
   "techcard": 1,
   "DENY": ["CLAUDE.md", "docs/decisions.md", "test/prywatnosc.test.mjs", "package.json"],
-  "UI_PATHS": ["index.html", "style.css", "app.js", "alebob.js", "lab.js", "sceny.js", "rysunki.js", "fizyka.js", "chemia.js", "matma.js", "mineraly.js", "promienie.js", "skamienialosci.js"]
+  "UI_PATHS": ["index.html", "style.css", "app.js", "alebob.js", "lab.js", "sceny.js", "rysunki.js", "fizyka.js", "chemia.js", "matma.js", "mineraly.js", "promienie.js", "skamienialosci.js", "detektyw.js", "kosmos.js"]
 }

@@ -498,7 +498,8 @@ const pomiar = (set) => nowy(async () => {
 /* ---------- start ---------- */
 function start() {
   const m = location.hash.match(/^#pomiar-([ab])$/);
-  const nauka = location.hash.match(/^#lab-([1-5])(?:-([1-6]))?$/);
+  const adres = location.hash.match(/^#lab-([1-9])(?:-([1-9]))?$/), polki = NAUKI[adres?.[1] - 1];
+  const nauka = polki && (!adres[2] || polki.opyty[adres[2] - 1]) && adres;
   stage.innerHTML = `<h1 class="zdanie">Naucz robota</h1><button class="btn go" data-v="start">Start</button><a class="maly" href="rodzic.html">Dla dorosłych</a>`;
   $('#bubble').hidden = true;
   document.body.className = 'powitanie';
