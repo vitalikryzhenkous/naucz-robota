@@ -214,7 +214,7 @@ async function mazak(L) {
   pasek(0.4);
   const start = () => {
     Object.assign(MA, { yb: 256, f: 0, bieg: 0, m: MAZAKI.a, kropla: '#101418', gest: 1, brud: 0, spok: 0 });
-    przyciski(`<button class="btn" data-v="d" aria-label="Niżej">${rys(str('M60 14v58m-20-20 20 20 20-20'))}</button><button class="btn" data-v="g" aria-label="Wyżej">${rys(str('M60 76V18m-20 20 20-20 20 20'))}</button>`);
+    przyciski(`<button class="btn wybor" data-v="d" aria-label="Niżej">${rys(str('M60 14v58m-20-20 20 20 20-20'))}</button><button class="btn wybor" data-v="g" aria-label="Wyżej">${rys(str('M60 76V18m-20 20 20-20 20 20'))}</button>`);
   };
   MA.dot = 0;
   start();
@@ -258,7 +258,7 @@ async function mazak(L) {
     }
   };
   S.scena(detektyw(wskaz));
-  const guziki = () => przyciski([...'abc'].map((k, i) => `<button class="btn duzy" data-v="${k}" aria-label="Mazak ${i + 1}">${mazSvg(i + 1)}</button>`).join(''));
+  const guziki = () => przyciski([...'abc'].map((k, i) => `<button class="btn duzy wybor" data-v="${k}" aria-label="Mazak ${i + 1}">${mazSvg(i + 1)}</button>`).join(''));
   guziki();
   klik(wskaz);
   cel('c5_7');
@@ -513,7 +513,7 @@ async function pieprz(L) {
     PP.pal.m = 1;
   };
   S.scena(talerz(dotyk));
-  przyciski(`<button class="btn ow" data-v="m">${MYDLO} Mydło</button><button class="btn" data-v="d">Dotknij!</button>`);
+  przyciski(`<button class="btn ow wybor" data-v="m">${MYDLO} Mydło</button><button class="btn wybor" data-v="d">Dotknij!</button>`);
   palec('m');
   klik((v) => {
     if (v === 'm') {
@@ -558,7 +558,7 @@ async function pieprz(L) {
       if (Math.hypot(a.x, a.y) > 0.12) kap(katy.reduce((p, q) => (Math.cos(((k - q) * PI) / 180) > Math.cos(((k - p) * PI) / 180) ? q : p)));
     }));
     const guziki = () =>
-      przyciski(katy.map((k, i) => `<button class="btn duzy" data-v="${k}" aria-label="Mydło ${nr < 2 ? G4[i][1].toLowerCase() : ['z prawej na dole', 'z lewej na dole', 'z lewej u góry', 'z prawej u góry'][i]}">${rys(`<circle cx="${60 + 40 * Math.cos((k * PI) / 180)}" cy="${45 + 32 * Math.sin((k * PI) / 180)}" r="11" fill="#f472b6" stroke="#0b2b36" stroke-width="3"/><path d="M38 40h44l-9 16H47z" fill="#fff" stroke="#0b2b36" stroke-width="3" stroke-linejoin="round"/><path d="M51 38l9-20 9 20z" fill="#ffe28a" stroke="#0b2b36" stroke-width="3" stroke-linejoin="round"/>`)}</button>`).join(''));
+      przyciski(katy.map((k, i) => `<button class="btn duzy wybor" data-v="${k}" aria-label="Mydło ${nr < 2 ? G4[i][1].toLowerCase() : ['z prawej na dole', 'z lewej na dole', 'z lewej u góry', 'z prawej u góry'][i]}">${rys(`<circle cx="${60 + 40 * Math.cos((k * PI) / 180)}" cy="${45 + 32 * Math.sin((k * PI) / 180)}" r="11" fill="#f472b6" stroke="#0b2b36" stroke-width="3"/><path d="M38 40h44l-9 16H47z" fill="#fff" stroke="#0b2b36" stroke-width="3" stroke-linejoin="round"/><path d="M51 38l9-20 9 20z" fill="#ffe28a" stroke="#0b2b36" stroke-width="3" stroke-linejoin="round"/>`)}</button>`).join(''));
     guziki();
     klik((v) => kap(+v));
     if (nr) say('c6_7');

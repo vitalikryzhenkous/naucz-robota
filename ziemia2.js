@@ -268,7 +268,7 @@ async function puzzle(L) {
   Object.assign(GL, { cel: 0, strz: 0, slady: 1, wolno: 3 });
   await sleep(900);
   Object.assign(GL, { gest: 1, dot: 0 });
-  przyciski(`<button class="btn" data-v="l" aria-label="W lewo">${rys(str('M94 45H30m20-20-20 20 20 20'))}</button><button class="btn" data-v="p" aria-label="W prawo">${rys(str('M26 45h64m-20-20 20 20-20 20'))}</button>`);
+  przyciski(`<button class="btn wybor" data-v="l" aria-label="W lewo">${rys(str('M94 45H30m20-20-20 20 20 20'))}</button><button class="btn wybor" data-v="p" aria-label="W prawo">${rys(str('M26 45h64m-20-20 20 20-20 20'))}</button>`);
   klik((v) => {
     GL.cel = clamp(GL.cel + (v === 'p' ? 5 : -5), 0, 62);
     GL.dot = 1;
@@ -296,7 +296,7 @@ async function puzzle(L) {
     Object.assign(PO, { nr, wyb: null, t: 0, ok: 0 });
     S.scena(podarta());
     const op = KAWALKI[nr].opcje;
-    const guziki = () => przyciski(op.map((o, i) => `<button class="btn duzy" data-v="${i}" aria-label="Kawałek ${i + 1}">${kawalekSvg(o)}</button>`).join(''));
+    const guziki = () => przyciski(op.map((o, i) => `<button class="btn duzy wybor" data-v="${i}" aria-label="Kawałek ${i + 1}">${kawalekSvg(o)}</button>`).join(''));
     guziki();
     klik((v) => {
       if (PO.wyb) return;
@@ -559,7 +559,7 @@ async function trzesienie(L) {
   czysto({ epi: EPI[0], kola: [0.01, 0.01, 0.01] });
   await sleep(1500);
   Object.assign(TR, { gw: { x: 120, y: 330 }, gest: 1, spok: 0 });
-  przyciski('<button class="btn ow" data-v="t">Tutaj!</button>');
+  przyciski('<button class="btn ow wybor" data-v="t">Tutaj!</button>');
   let spr = 0;
   klik(() => (spr = 1));
   cel('g8_5');
@@ -584,7 +584,7 @@ async function trzesienie(L) {
   czysto({ epi: daleko, kola: [0.01, 0.01, 0] });
   await sleep(1500);
   Object.assign(TR, { ab: [blisko, daleko], gest: 1 });
-  przyciski(['A', 'B'].map((n, i) => `<button class="btn liczba" data-v="${i}">${n}</button>`).join(''));
+  przyciski(['A', 'B'].map((n, i) => `<button class="btn liczba wybor" data-v="${i}">${n}</button>`).join(''));
   let v = null;
   TR.wybierz = (i) => (v ??= i);
   klik((q) => TR.wybierz(+q));

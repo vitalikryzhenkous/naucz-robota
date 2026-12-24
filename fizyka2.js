@@ -197,7 +197,7 @@ async function dwaZeszyty(L) {
     Object.assign(ZE, { n: start, co, dy: 0, stan: '', pod: 1 });
     const najmniej = () => udzwig(ZE.n - 5) < ciezar();
     const guziki = () => {
-      przyciski(`<button class="btn liczba" data-v="-" aria-label="Pięć kartek mniej">−5</button><button class="btn liczba" data-v="+" aria-label="Pięć kartek więcej">+5</button><button class="btn ow" data-v="p">Puść!</button>`);
+      przyciski(`<button class="btn liczba wybor" data-v="-" aria-label="Pięć kartek mniej">−5</button><button class="btn liczba wybor" data-v="+" aria-label="Pięć kartek więcej">+5</button><button class="btn ow wybor" data-v="p">Puść!</button>`);
       stage.querySelector('[data-v="-"]').disabled = ZE.n <= 5;
       stage.querySelector('[data-v="+"]').disabled = ZE.n >= 50;
     };
@@ -235,7 +235,7 @@ async function dwaZeszyty(L) {
   // rozłączanie: nie siłą, tylko po jednej kartce
   pasek(0.76);
   Object.assign(ZE, { n: 5, co: '', dy: 0, stan: '', zdjete: 0, wsun: 1 });
-  przyciski(`<button class="btn" data-v="s">Ciągnij!</button><button class="btn" data-v="k" aria-label="Wyjmij jedną kartkę">${KARTKA}</button>`);
+  przyciski(`<button class="btn wybor" data-v="s">Ciągnij!</button><button class="btn wybor" data-v="k" aria-label="Wyjmij jedną kartkę">${KARTKA}</button>`);
   klik((v) => {
     if (v === 's' && !ZE.ciag) {
       ZE.ciag = 1;
@@ -479,7 +479,7 @@ async function lodka(L) {
   Object.assign(LO, { p: 0.15, stan: 'reka', strz: 0, mon: 0, kap: 0 });
   const guziki = () => {
     przyciski(
-      `<label class="suwak"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="12" fill="#ff7b3a" stroke="#0b2b36" stroke-width="3"/></svg><input type="range" min="0" max="1" step="0.05" value="${LO.p}" aria-label="Kształt: od kulki do placka"><svg viewBox="0 0 34 34"><rect x="1" y="14" width="32" height="8" rx="4" fill="#ff7b3a" stroke="#0b2b36" stroke-width="3"/></svg></label><button class="btn ow" data-v="w">Na wodę!</button>`,
+      `<label class="suwak"><svg viewBox="0 0 34 34"><circle cx="17" cy="17" r="12" fill="#ff7b3a" stroke="#0b2b36" stroke-width="3"/></svg><input type="range" min="0" max="1" step="0.05" value="${LO.p}" aria-label="Kształt: od kulki do placka"><svg viewBox="0 0 34 34"><rect x="1" y="14" width="32" height="8" rx="4" fill="#ff7b3a" stroke="#0b2b36" stroke-width="3"/></svg></label><button class="btn ow wybor" data-v="w">Na wodę!</button>`,
     );
     stage.querySelector('.suwak input').oninput = (e) => {
       if (LO.stan === 'reka') LO.p = +e.target.value;
@@ -516,7 +516,7 @@ async function lodka(L) {
   };
   const strony = () =>
     przyciski(
-      `<button class="btn" data-v="l" aria-label="Moneta z lewej">${rys(str('M50 45H22m12-13-13 13 13 13') + mon(84, 45, 18))}</button><button class="btn" data-v="p" aria-label="Moneta z prawej">${rys(mon(36, 45, 18) + str('M70 45h28m-12-13 13 13-13 13'))}</button>`,
+      `<button class="btn wybor" data-v="l" aria-label="Moneta z lewej">${rys(str('M50 45H22m12-13-13 13 13 13') + mon(84, 45, 18))}</button><button class="btn wybor" data-v="p" aria-label="Moneta z prawej">${rys(mon(36, 45, 18) + str('M70 45h28m-12-13 13 13-13 13'))}</button>`,
     );
   strony();
   klik((v) => LO.dodaj(v));

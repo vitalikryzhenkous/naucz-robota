@@ -194,7 +194,7 @@ const KULKI = (n, r, x0 = 60, y0 = 45, s = 20, k = '#c98a4a') => {
   const kol = Math.ceil(n / r);
   return Array.from({ length: n }, (_, i) => `<circle cx="${x0 + (Math.floor(i / r) - (kol - 1) / 2) * s}" cy="${y0 + ((i % r) - (r - 1) / 2) * s}" r="${s * 0.4}" fill="${k}" stroke="#0b2b36" stroke-width="2.500"/>`).join('');
 };
-const liczby = (t, cl = '') => t.map((n) => `<button class="btn liczba ${cl}" data-v="${n}">${n}</button>`).join('');
+const liczby = (t, cl = '') => t.map((n) => `<button class="btn liczba ${cl} wybor" data-v="${n}">${n}</button>`).join('');
 async function cykady(L) {
   const { say, sleep, mina, pasek, cel, zaklad, werdykt, przyciski, koniec, klik, palec, zamroz } = L;
   Object.assign(RZ, { n: 6, r: 1, poz: [], t: 0 });
@@ -228,7 +228,7 @@ async function cykady(L) {
   ].entries()) {
     pasek(0.36 + i * 0.1);
     ulozRzedy(n, 1);
-    przyciski([2, 3, 4].map((r) => `<button class="btn" data-v="${r}" aria-label="Rzędy: ${r}">${rys(Array.from({ length: r }, (_, j) => `<rect x="14" y="${45 - r * 10 + j * 20 + 2}" width="92" height="15" rx="7" fill="#c98a4a" stroke="#0b2b36" stroke-width="3"/>`).join(''))}<b>${r}</b></button>`).join(''));
+    przyciski([2, 3, 4].map((r) => `<button class="btn wybor" data-v="${r}" aria-label="Rzędy: ${r}">${rys(Array.from({ length: r }, (_, j) => `<rect x="14" y="${45 - r * 10 + j * 20 + 2}" width="92" height="15" rx="7" fill="#c98a4a" stroke="#0b2b36" stroke-width="3"/>`).join(''))}<b>${r}</b></button>`).join(''));
     let wyb = 0;
     klik((v) => {
       if (wyb) return;
