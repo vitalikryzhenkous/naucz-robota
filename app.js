@@ -393,6 +393,8 @@ function nowy(f) {
   f();
 }
 let teraz = null;
+// Ukończone etapy, w dowolnej kolejności: [0, 2]. Dawny zapis to jedna liczba: ile etapów z rzędu.
+const etapy = () => { const e = get(ETAP, []); return Array.isArray(e) ? e : ETAPY.map((_, i) => i).slice(0, e); };
 function graj_etap(i) {
   teraz = i;
   nowy(async () => {
@@ -403,7 +405,7 @@ function graj_etap(i) {
     await f(w);
     if (r !== run) return;
     save({ ...w, minuty: Math.round((Date.now() - t0) / 6000) / 10 });
-    put(ETAP, Math.max(get(ETAP, 0), i + 1));
+    put(ETAP, [...new Set([...etapy(), i])]);
     pasek(1);
     stage.innerHTML = `<div class="slowo">${img(ik)}${LINES[slowo][1]}</div>`;
     sfx.wygrana();
@@ -454,14 +456,14 @@ function mapa(cicho) {
   nowy(async () => {
     pasek(0);
     $('#od-nowa').hidden = true;
-    const gotowe = zrobione(), e = get(ETAP, 0), wszystko = location.hash === '#wszystko';
-    stage.innerHTML = `<div class="mapa">${ETAPY.map(([n, o, , , ik], i) => `<button class="etap ${i < e ? 'gotowy' : ''} ${i === e ? 'teraz' : ''}" data-v="${i}" ${i > e && !wszystko ? 'disabled' : ''}><b>${i + 1}</b><span>${n}<small>${o}</small></span>${img(i > e && !wszystko ? 'locked' : i < e ? 'check-mark-button' : ik)}</button>`).join('')}</div>
+    const gotowe = zrobione(), umie = etapy(), e = ETAPY.findIndex((_, i) => !umie.includes(i)); // e: pierwszy nieukończony, -1 gdy wszystkie gotowe
+    stage.innerHTML = `<div class="mapa">${ETAPY.map(([n, o, , , ik], i) => `<button class="etap ${umie.includes(i) ? 'gotowy' : ''} ${i === e ? 'teraz' : ''}" data-v="${i}"><b>${i + 1}</b><span>${n}<small>${o}</small></span>${img(umie.includes(i) ? 'check-mark-button' : ik)}</button>`).join('')}</div>
       <div class="nauki">${NAUKI.map((n, i) => `<button data-v="n${i}" style="--a:${n.kolor}" class="${n.opyty.every((o) => gotowe.includes(o.id)) ? 'gotowy' : ''}">${n.obraz}<span>${n.nazwa}</span><small>${n.opyty.filter((o) => gotowe.includes(o.id)).length} / ${n.opyty.length}</small></button>`).join('')}</div>
-      <div class="row">${e ? '<button class="maly" data-v="reset">Zacznij wszystko od nowa</button>' : ''}<a class="maly" href="rodzic.html">Dla dorosłych</a></div>`;
+      <div class="row">${umie.length ? '<button class="maly" data-v="reset">Zacznij wszystko od nowa</button>' : ''}<a class="maly" href="rodzic.html">Dla dorosłych</a></div>`;
     const c = choose();
-    if (!cicho) sayDo(c, ...(e < ETAPY.length ? ['map_r', 'map'] : ['map']));
+    if (!cicho) sayDo(c, ...(e >= 0 ? ['map_r', 'map'] : ['map']));
     let v = await c;
-    if (v === 'reset') { v = await ask('reset_q'); if (v === 'reset') { put(ETAP, 0); put(LAB, []); witaj(); return; } }
+    if (v === 'reset') { v = await ask('reset_q'); if (v === 'reset') { put(ETAP, []); put(LAB, []); witaj(); return; } }
     if (v[0] === 'n') { polka(+v[1]); return; }
     graj_etap(+v);
   });
@@ -518,7 +520,7 @@ function start() {
     robo.className = '';
     if (m) pomiar(m[1]);
     else if (nauka) nauka[2] ? graj_opyt(nauka[1] - 1, nauka[2] - 1) : polka(nauka[1] - 1);
-    else if (get(ETAP, 0) || location.hash === '#wszystko') mapa();
+    else if (etapy().length) mapa();
     else witaj();
   });
 }
